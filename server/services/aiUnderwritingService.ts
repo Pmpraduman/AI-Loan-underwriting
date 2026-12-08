@@ -70,7 +70,7 @@ Income Stability: ${app.financialAnalysis.incomeStability} — ${app.financialAn
           .join('\n')
       : 'No matching policy evidence found.';
 
-  const prompt = `You are UnderwriteAI, an AI-powered loan underwriting analyst assistant.
+  const prompt = `You are AI Loan Agent, an AI-powered loan underwriting analyst assistant.
 Core Principle: "AI analyzes. Rules validate. Humans decide."
 
 STRICT SAFETY & GROUNDING MANDATES:

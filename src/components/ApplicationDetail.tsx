@@ -14,6 +14,7 @@ import type {
 } from '../types/underwriting';
 import {
   api,
+  exportSanctionLetterPdf,
   exportUnderwritingReportPdf,
   formatDateTime,
   formatINR,
@@ -25,12 +26,14 @@ import { FinancialAndBankTab } from './case/FinancialAndBankTab';
 import { CreditBureauTab } from './case/CreditBureauTab';
 import { AIReportTab, PolicyChecksTab } from './case/PolicyAndReportTab';
 import { HumanReviewTab } from './case/HumanReviewTab';
+import { FraudAndStructuringTab } from './case/FraudAndStructuringTab';
 
 type TabKey =
   | 'overview'
   | 'documents'
   | 'financial'
   | 'bureau'
+  | 'structuring'
   | 'policy'
   | 'ai_report'
   | 'review'
@@ -154,6 +157,7 @@ export const ApplicationDetail: React.FC<ApplicationDetailProps> = ({
     { key: 'documents', label: `Documents (${application.documents.length})` },
     { key: 'financial', label: 'Financial Analysis' },
     { key: 'bureau', label: 'Credit Bureau' },
+    { key: 'structuring', label: 'Fraud & Structuring' },
     { key: 'policy', label: 'Policy Checks' },
     { key: 'ai_report', label: 'AI Underwriting Report' },
     { key: 'review', label: 'Review & Decision' },
@@ -216,7 +220,15 @@ export const ApplicationDetail: React.FC<ApplicationDetailProps> = ({
               className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50 cursor-pointer"
             >
               <Download className="h-3.5 w-3.5" />
-              Export PDF
+              CAM PDF
+            </button>
+            <button
+              type="button"
+              onClick={() => exportSanctionLetterPdf(application)}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50 cursor-pointer"
+            >
+              <Download className="h-3.5 w-3.5" />
+              Sanction PDF
             </button>
             <button
               type="button"
@@ -409,6 +421,14 @@ export const ApplicationDetail: React.FC<ApplicationDetailProps> = ({
                     : 'Not Fetched'}
                 </span>
               </div>
+              <div className="flex items-center justify-between py-2 border-b border-slate-100">
+                <span className="text-slate-600">Fraud & Dedupe Screen</span>
+                <span className="font-mono text-slate-900">
+                  {application.fraudScreening
+                    ? `${application.fraudScreening.overallRisk} Risk (${application.fraudScreening.riskScore}/100)`
+                    : 'Not Screened'}
+                </span>
+              </div>
               <div className="flex items-center justify-between py-2">
                 <span className="text-slate-600">Human Decision</span>
                 <StatusTag
@@ -424,6 +444,13 @@ export const ApplicationDetail: React.FC<ApplicationDetailProps> = ({
                 className="w-full rounded-lg border border-slate-200 bg-slate-50 py-2 text-xs font-medium text-slate-800 hover:bg-slate-100 cursor-pointer"
               >
                 Inspect Documents & Upload Files
+              </button>
+              <button
+                type="button"
+                onClick={() => setActiveTab('structuring')}
+                className="w-full rounded-lg border border-slate-200 bg-white py-2 text-xs font-medium text-slate-800 hover:bg-slate-50 cursor-pointer"
+              >
+                Data Connectors, Fraud & Structuring
               </button>
               <button
                 type="button"
@@ -460,6 +487,13 @@ export const ApplicationDetail: React.FC<ApplicationDetailProps> = ({
           application={application}
           actorName={actorName}
           actorRole={actorRole}
+          onUpdated={onUpdated}
+        />
+      )}
+
+      {activeTab === 'structuring' && (
+        <FraudAndStructuringTab
+          application={application}
           onUpdated={onUpdated}
         />
       )}

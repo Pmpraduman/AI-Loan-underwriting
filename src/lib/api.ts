@@ -2,14 +2,59 @@ import { jsPDF } from 'jspdf';
 import type {
   AnalyticsSummary,
   AuditEvent,
+  BatchIngestRun,
+  DataConnectorConfig,
+  DataSyncLog,
   LoanApplication,
   PolicyDocument,
   PolicyRule,
   RetrievedPolicyContext,
+  UserRole,
 } from '../types/underwriting';
 
+export interface AuthUser {
+  id: string;
+  name: string;
+  email: string;
+  role: UserRole;
+  createdAt: string;
+}
+
+export interface AuthSessionResponse {
+  user: AuthUser;
+  token: string;
+}
+
+export interface PublicSummary {
+  totalApplications: number;
+  averageProcessingTatMinutes: number;
+  targetTatReductionPercent: number;
+  previewCases: Array<{
+    id: string;
+    borrowerName: string;
+    loanProduct: string;
+    requestedAmount: number;
+    status: string;
+  }>;
+}
+
+// Held strictly in JS memory (never persisted to localStorage/sessionStorage)
+let authToken: string | null = null;
+
+export function setAuthToken(token: string | null): void {
+  authToken = token;
+}
+
+export function getAuthToken(): string | null {
+  return authToken;
+}
+
 async function requestJson<T>(url: string, options?: RequestInit): Promise<T> {
-  const res = await fetch(url, options);
+  const headers = new Headers(options?.headers);
+  if (authToken && !headers.has('Authorization')) {
+    headers.set('Authorization', `Bearer ${authToken}`);
+  }
+  const res = await fetch(url, { ...options, headers });
   const text = await res.text();
   let data: any = null;
   try {
@@ -26,6 +71,24 @@ async function requestJson<T>(url: string, options?: RequestInit): Promise<T> {
 export const api = {
   getHealth: () =>
     requestJson<{ ok: boolean; geminiConfigured: boolean; textractConnected: boolean }>('/api/health'),
+
+  getPublicSummary: () => requestJson<PublicSummary>('/api/public/summary'),
+
+  login: (email: string, password: string) =>
+    requestJson<AuthSessionResponse>('/api/auth/login', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email, password }),
+    }),
+
+  signup: (name: string, email: string, password: string, role: UserRole) =>
+    requestJson<AuthSessionResponse>('/api/auth/signup', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ name, email, password, role }),
+    }),
+
+  getMe: () => requestJson<{ user: AuthUser }>('/api/auth/me'),
 
   getSettings: () =>
     requestJson<{
@@ -296,6 +359,77 @@ export const api = {
     const query = qs.toString();
     return requestJson<AnalyticsSummary>(`/api/analytics${query ? `?${query}` : ''}`);
   },
+
+  getBatchRuns: () => requestJson<BatchIngestRun[]>('/api/solutions/batch-runs'),
+
+  batchIngestDocuments: async (files: File[]) => {
+    const formData = new FormData();
+    files.forEach((f) => formData.append('files', f));
+    return requestJson<{ batchRun: BatchIngestRun; applications: LoanApplication[] }>(
+      '/api/solutions/batch-ingest',
+      {
+        method: 'POST',
+        body: formData,
+      }
+    );
+  },
+
+  runSampleBatchDemo: () =>
+    requestJson<{ batchRun: BatchIngestRun; applications: LoanApplication[] }>(
+      '/api/solutions/batch-demo',
+      {
+        method: 'POST',
+      }
+    ),
+
+  getIntegrations: () =>
+    requestJson<{ connectors: DataConnectorConfig[]; syncLogs: DataSyncLog[] }>(
+      '/api/integrations'
+    ),
+
+  updateIntegration: (
+    id: string,
+    payload: { enabled?: boolean; mode?: DataConnectorConfig['mode']; endpointUrl?: string }
+  ) =>
+    requestJson<DataConnectorConfig>(`/api/integrations/${id}`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    }),
+
+  syncIntegration: (id: string, applicationId: string) =>
+    requestJson<{
+      connector: DataConnectorConfig;
+      application: LoanApplication;
+      syncLog: DataSyncLog;
+    }>(`/api/integrations/${id}/sync`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ applicationId }),
+    }),
+
+  runFraudScreening: (appId: string) =>
+    requestJson<LoanApplication>(`/api/applications/${appId}/fraud-screening`, {
+      method: 'POST',
+    }),
+
+  saveLoanStructuring: (
+    appId: string,
+    payload: {
+      collateralType?: string;
+      collateralValue?: number;
+      sanctionedAmount: number;
+      sanctionedTenureMonths: number;
+      sanctionedRateAnnual: number;
+      sanctionConditions?: any[];
+      applyToLoanTerms?: boolean;
+    }
+  ) =>
+    requestJson<LoanApplication>(`/api/applications/${appId}/structuring`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    }),
 };
 
 export function formatINR(value: number | null | undefined): string {
@@ -369,7 +503,7 @@ export function exportApplicationsCsv(apps: LoanApplication[]): void {
   const url = URL.createObjectURL(blob);
   const link = document.createElement('a');
   link.href = url;
-  link.download = `underwriteai-applications-${new Date().toISOString().slice(0, 10)}.csv`;
+  link.download = `ai-loan-agent-applications-${new Date().toISOString().slice(0, 10)}.csv`;
   link.click();
   URL.revokeObjectURL(url);
 }
@@ -394,7 +528,7 @@ export function exportUnderwritingReportPdf(app: LoanApplication): void {
     }
   };
 
-  addLine(`UnderwriteAI — Evidence-Backed Underwriting Report`, true, 15);
+  addLine(`AI Loan Agent — Evidence-Backed Underwriting Report`, true, 15);
   y += 4;
   addLine(
     `Application ${app.id}  |  ${app.borrower.fullName}  |  ${app.loanDetails.loanProduct}  |  Status: ${app.status}`,
@@ -454,3 +588,75 @@ export function exportUnderwritingReportPdf(app: LoanApplication): void {
 
   doc.save(`${app.id}-underwriting-report.pdf`);
 }
+
+export function exportSanctionLetterPdf(app: LoanApplication): void {
+  const doc = new jsPDF({ unit: 'pt', format: 'a4' });
+  let y = 52;
+  const lineHeight = 16;
+  const maxWidth = 510;
+
+  const addLine = (text: string, bold = false, size = 10) => {
+    doc.setFont('helvetica', bold ? 'bold' : 'normal');
+    doc.setFontSize(size);
+    const wrapped = doc.splitTextToSize(text, maxWidth) as string[];
+    for (const line of wrapped) {
+      if (y > 765) {
+        doc.addPage();
+        y = 52;
+      }
+      doc.text(line, 44, y);
+      y += lineHeight;
+    }
+  };
+
+  const amount = app.loanStructuring?.sanctionedAmount ?? app.loanDetails.requestedAmount;
+  const tenure = app.loanStructuring?.sanctionedTenureMonths ?? app.loanDetails.tenureMonths;
+  const rate = app.loanStructuring?.sanctionedRateAnnual ?? app.loanDetails.interestRateAnnual;
+  const emi = app.loanStructuring?.sanctionedEmi ?? app.financialAnalysis?.proposedMonthlyEmi ?? 0;
+  const foir = app.loanStructuring?.projectedFoirPercent ?? app.financialAnalysis?.foirPercent ?? null;
+
+  addLine('AI LOAN AGENT · DEMO FINANCE LTD.', true, 14);
+  addLine('INDICATIVE CREDIT SANCTION LETTER (IN-PRINCIPLE)', true, 12);
+  y += 8;
+  addLine(`Date: ${new Date().toLocaleDateString('en-IN')}   |   Application ID: ${app.id}`, false, 10);
+  addLine(`Borrower Name: ${app.borrower.fullName}   |   PAN: ${app.borrower.panNumber}`, false, 10);
+  addLine(`Address: ${app.borrower.residentialAddress || 'On file'}`, false, 10);
+  y += 10;
+
+  addLine('Sanctioned Credit Terms', true, 11);
+  addLine(`Loan Product: ${app.loanDetails.loanProduct}`);
+  addLine(`Sanctioned Principal Amount: INR ${amount.toLocaleString('en-IN')}`);
+  addLine(`Rate of Interest: ${rate}% p.a. (Reducing Balance)`);
+  addLine(`Repayment Tenure: ${tenure} Months`);
+  addLine(`Monthly EMI: INR ${emi.toLocaleString('en-IN')}`);
+  addLine(`Underwritten FOIR: ${foir !== null ? `${foir}%` : 'Pending final verification'}`);
+  if (app.loanStructuring?.collateralType && app.loanStructuring.collateralType !== 'Unsecured') {
+    addLine(
+      `Collateral: ${app.loanStructuring.collateralType} (Assessed Value INR ${app.loanStructuring.collateralValue.toLocaleString('en-IN')}, LTV ${app.loanStructuring.ltvPercent ?? '—'}%)`
+    );
+  }
+  y += 10;
+
+  addLine('Pre-Disbursement Covenants & Conditions', true, 11);
+  const conditions = app.loanStructuring?.sanctionConditions ?? [
+    { id: '1', condition: 'E-NACH auto-debit mandate registration prior to disbursement', category: 'Repayment', met: false },
+    { id: '2', condition: 'Original KYC & Aadhaar/PAN verification clearance', category: 'KYC', met: true },
+  ];
+  conditions.forEach((c, idx) => {
+    addLine(`${idx + 1}. [${c.met ? 'MET' : 'OPEN'}] (${c.category}) ${c.condition}`);
+  });
+  y += 12;
+
+  addLine('Human Underwriting Governance Sign-Off', true, 11);
+  if (app.humanDecision) {
+    addLine(
+      `Final Decision: ${app.humanDecision.decision} by ${app.humanDecision.reviewerName} (${app.humanDecision.reviewerRole})`
+    );
+    addLine(`Rationale: ${app.humanDecision.reason}`);
+  } else {
+    addLine('Status: Draft Sanction Summary — Subject to final human underwriter approval.');
+  }
+
+  doc.save(`${app.id}-sanction-letter.pdf`);
+}
+

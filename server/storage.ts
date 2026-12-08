@@ -2,6 +2,9 @@ import fs from 'fs';
 import path from 'path';
 import type {
   AuditEvent,
+  BatchIngestRun,
+  DataConnectorConfig,
+  DataSyncLog,
   LoanApplication,
   PolicyDocument,
   PolicyRule,
@@ -12,6 +15,9 @@ export interface UnderwriteDatabase {
   policies: PolicyDocument[];
   rules: PolicyRule[];
   auditEvents: AuditEvent[];
+  batchRuns?: BatchIngestRun[];
+  connectors?: DataConnectorConfig[];
+  syncLogs?: DataSyncLog[];
   settings: {
     institutionName: string;
     baselineTatMinutes: number;
@@ -59,6 +65,9 @@ export class JsonFileStorageAdapter implements StorageAdapter {
         policies: [],
         rules: [],
         auditEvents: [],
+        batchRuns: [],
+        connectors: [],
+        syncLogs: [],
         settings: {
           institutionName: 'Demo Finance Ltd.',
           baselineTatMinutes: 145,
@@ -72,7 +81,17 @@ export class JsonFileStorageAdapter implements StorageAdapter {
       return empty;
     }
     const raw = fs.readFileSync(DB_FILE, 'utf-8');
-    this.cache = JSON.parse(raw) as UnderwriteDatabase;
+    const parsed = JSON.parse(raw) as UnderwriteDatabase;
+    if (!Array.isArray(parsed.batchRuns)) {
+      parsed.batchRuns = [];
+    }
+    if (!Array.isArray(parsed.connectors)) {
+      parsed.connectors = [];
+    }
+    if (!Array.isArray(parsed.syncLogs)) {
+      parsed.syncLogs = [];
+    }
+    this.cache = parsed;
     return this.cache;
   }
 

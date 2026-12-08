@@ -9,7 +9,10 @@ import {
   Files,
   History,
   LayoutDashboard,
+  Layers,
+  LogOut,
   Menu,
+  Network,
   Search,
   Settings,
   UserCircle2,
@@ -20,8 +23,19 @@ import type {
   LoanApplication,
   UserRole,
 } from './types/underwriting';
-import { api, formatINR } from './lib/api';
+import {
+  api,
+  formatINR,
+  setAuthToken,
+  type AuthSessionResponse,
+  type AuthUser,
+  type PublicSummary,
+} from './lib/api';
+import { LandingPage, type WorkspaceTarget } from './components/LandingPage';
+import { AuthModal } from './components/AuthModal';
 import { OverviewDashboard } from './components/OverviewDashboard';
+import { SolutionsHubView } from './components/SolutionsHubView';
+import { DataIntegrationsView } from './components/DataIntegrationsView';
 import { ApplicationsList } from './components/ApplicationsList';
 import { ApplicationDetail } from './components/ApplicationDetail';
 import { PolicyRulesView } from './components/PolicyRulesView';
@@ -36,6 +50,8 @@ import {
 
 type NavKey =
   | 'overview'
+  | 'solutions'
+  | 'integrations'
   | 'applications'
   | 'queue'
   | 'documents'
@@ -46,9 +62,19 @@ type NavKey =
   | 'settings';
 
 export default function App() {
+  const [viewMode, setViewMode] = useState<'landing' | 'workspace'>('landing');
   const [nav, setNav] = useState<NavKey>('overview');
+  const [authUser, setAuthUser] = useState<AuthUser | null>(null);
+  const [authModalOpen, setAuthModalOpen] = useState(false);
+  const [authMode, setAuthMode] = useState<'login' | 'signup'>('login');
+  const [pendingRedirect, setPendingRedirect] = useState<{
+    target?: WorkspaceTarget;
+    applicationId?: string;
+  } | null>(null);
+
   const [role, setRole] = useState<UserRole>('Underwriter');
   const [actorName, setActorName] = useState('Ananya Rao');
+  const [publicSummary, setPublicSummary] = useState<PublicSummary | null>(null);
   const [applications, setApplications] = useState<LoanApplication[]>([]);
   const [analytics, setAnalytics] = useState<AnalyticsSummary | null>(null);
   const [selectedAppId, setSelectedAppId] = useState<string | null>(null);
@@ -56,10 +82,11 @@ export default function App() {
   const [notifOpen, setNotifOpen] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [openCreateSignal, setOpenCreateSignal] = useState(false);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
 
-  const refreshAll = async () => {
+  const loadWorkspaceData = async () => {
+    setLoading(true);
     try {
       const [apps, summary] = await Promise.all([
         api.listApplications(),
@@ -78,12 +105,59 @@ export default function App() {
   };
 
   useEffect(() => {
-    refreshAll();
+    api.getPublicSummary().then(setPublicSummary).catch(() => {});
   }, []);
+
+  const handleOpenAuth = (
+    mode: 'login' | 'signup' = 'login',
+    target?: WorkspaceTarget,
+    applicationId?: string
+  ) => {
+    setAuthMode(mode);
+    setPendingRedirect(target || applicationId ? { target, applicationId } : { target: 'overview' });
+    setAuthModalOpen(true);
+  };
+
+  const handleAuthenticated = async (session: AuthSessionResponse) => {
+    setAuthToken(session.token);
+    setAuthUser(session.user);
+    setRole(session.user.role);
+    setActorName(session.user.name);
+    setAuthModalOpen(false);
+
+    await loadWorkspaceData();
+
+    const redirect = pendingRedirect;
+    setPendingRedirect(null);
+    if (redirect?.target) {
+      setNav(redirect.target);
+    }
+    setSelectedAppId(redirect?.applicationId ?? null);
+    setViewMode('workspace');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const handleSignOut = () => {
+    setAuthToken(null);
+    setAuthUser(null);
+    setApplications([]);
+    setAnalytics(null);
+    setSelectedAppId(null);
+    setNotifOpen(false);
+    setMobileMenuOpen(false);
+    setViewMode('landing');
+    api.getPublicSummary().then(setPublicSummary).catch(() => {});
+  };
 
   const handleRoleSwitch = (nextRole: UserRole) => {
     setRole(nextRole);
-    setActorName(nextRole === 'Underwriting Manager' ? 'Rajeshwari Menon' : 'Ananya Rao');
+    if (authUser && nextRole === authUser.role) {
+      setActorName(authUser.name);
+    } else {
+      setActorName(
+        nextRole === 'Underwriting Manager' ? 'Rajeshwari Menon' : 'Ananya Rao'
+      );
+    }
   };
 
   const handleOpenApplication = (id: string) => {
@@ -141,15 +215,21 @@ export default function App() {
     return items;
   }, [applications]);
 
-  const navItems: Array<{ key: NavKey; label: string; icon: React.ComponentType<{ className?: string }> }> = [
-    { key: 'overview', label: 'Overview', icon: LayoutDashboard },
+  const navItems: Array<{
+    key: NavKey;
+    label: string;
+    icon: React.ComponentType<{ className?: string }>;
+  }> = [
+    { key: 'overview', label: 'Credit Dashboard', icon: LayoutDashboard },
+    { key: 'solutions', label: 'Solutions (Batch Docs)', icon: Layers },
+    { key: 'integrations', label: 'Data Tools & APIs', icon: Network },
     { key: 'applications', label: 'Loan Applications', icon: Files },
-    { key: 'queue', label: 'Underwriting Queue', icon: ClipboardList },
+    { key: 'queue', label: 'Human-in-the-Loop', icon: ClipboardList },
     { key: 'documents', label: 'Document Review', icon: FileCheck2 },
-    { key: 'financial', label: 'Financial Analysis', icon: Calculator },
-    { key: 'policies', label: 'Policy & Rules', icon: BookOpen },
+    { key: 'financial', label: 'Financial & FOIR', icon: Calculator },
+    { key: 'policies', label: 'Compliance & Policy', icon: BookOpen },
     { key: 'analytics', label: 'Reports & Analytics', icon: BarChart3 },
-    { key: 'audit', label: 'Audit Trail', icon: History },
+    { key: 'audit', label: 'Compliance Audit Trail', icon: History },
     { key: 'settings', label: 'Settings', icon: Settings },
   ];
 
@@ -159,12 +239,49 @@ export default function App() {
     setMobileMenuOpen(false);
   };
 
+  const handleEnterWorkspace = (
+    target?: WorkspaceTarget,
+    applicationId?: string
+  ) => {
+    if (!authUser) {
+      handleOpenAuth('login', target, applicationId);
+      return;
+    }
+    if (target) {
+      setNav(target);
+    }
+    setSelectedAppId(applicationId ?? null);
+    setViewMode('workspace');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  if (viewMode === 'landing' || !authUser) {
+    return (
+      <>
+        <LandingPage
+          applications={applications}
+          analytics={analytics}
+          publicSummary={publicSummary}
+          authUser={authUser}
+          onOpenAuth={handleOpenAuth}
+          onSignOut={handleSignOut}
+          onEnterWorkspace={handleEnterWorkspace}
+        />
+        <AuthModal
+          open={authModalOpen}
+          initialMode={authMode}
+          onClose={() => setAuthModalOpen(false)}
+          onAuthenticated={handleAuthenticated}
+        />
+      </>
+    );
+  }
+
   return (
     <div className="min-h-screen flex bg-slate-50 text-slate-900">
       {/* Persistent Left Sidebar (Desktop) */}
       <aside className="hidden lg:flex lg:w-64 lg:flex-col lg:fixed lg:inset-y-0 border-r border-slate-200 bg-white">
         <div className="flex h-16 items-center gap-2.5 border-b border-slate-200 px-5">
-          {/* Geometric starburst emblem inspired by UnderwriteAI */}
           <svg
             viewBox="0 0 28 28"
             className="h-6 w-6 shrink-0 text-blue-600"
@@ -180,7 +297,7 @@ export default function App() {
             />
           </svg>
           <span className="font-display text-lg font-bold tracking-tight text-slate-900">
-            UnderwriteAI
+            AI Loan Agent
           </span>
         </div>
 
@@ -199,16 +316,37 @@ export default function App() {
                     : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
                 }`}
               >
-                <Icon className={`h-4 w-4 shrink-0 ${active ? 'text-blue-600' : 'text-slate-400'}`} />
+                <Icon
+                  className={`h-4 w-4 shrink-0 ${
+                    active ? 'text-blue-600' : 'text-slate-400'
+                  }`}
+                />
                 <span className="truncate">{item.label}</span>
               </button>
             );
           })}
         </nav>
 
-        <div className="border-t border-slate-200 p-4 text-xs text-slate-500">
-          <p className="font-medium text-slate-700">Demo Finance Ltd.</p>
-          <p className="mt-0.5">Prototype Sandbox · Human-in-the-Loop</p>
+        <div className="border-t border-slate-200 p-4 text-xs text-slate-500 space-y-2">
+          <button
+            type="button"
+            onClick={() => setViewMode('landing')}
+            className="w-full rounded-lg border border-slate-200 bg-slate-50 px-3 py-1.5 text-left font-medium text-slate-700 hover:bg-slate-100 cursor-pointer"
+          >
+            ← Front-End Home Page
+          </button>
+          <button
+            type="button"
+            onClick={handleSignOut}
+            className="w-full flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-left font-medium text-slate-700 hover:bg-slate-50 cursor-pointer"
+          >
+            <LogOut className="h-3.5 w-3.5 text-slate-500" />
+            Sign Out
+          </button>
+          <div>
+            <p className="font-medium text-slate-700">Demo Finance Ltd.</p>
+            <p className="mt-0.5">Prototype Sandbox · Human-in-the-Loop</p>
+          </div>
         </div>
       </aside>
 
@@ -222,7 +360,7 @@ export default function App() {
           <aside className="relative z-10 w-64 bg-white h-full border-r border-slate-200 flex flex-col">
             <div className="flex h-16 items-center justify-between border-b border-slate-200 px-4">
               <span className="font-display text-lg font-bold text-slate-900">
-                UnderwriteAI
+                AI Loan Agent
               </span>
               <button
                 type="button"
@@ -253,6 +391,26 @@ export default function App() {
                 );
               })}
             </nav>
+            <div className="border-t border-slate-200 p-3 space-y-2">
+              <button
+                type="button"
+                onClick={() => {
+                  setMobileMenuOpen(false);
+                  setViewMode('landing');
+                }}
+                className="w-full rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-left text-xs font-medium text-slate-700 hover:bg-slate-100 cursor-pointer"
+              >
+                ← Front-End Home Page
+              </button>
+              <button
+                type="button"
+                onClick={handleSignOut}
+                className="w-full flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2 text-left text-xs font-medium text-slate-700 hover:bg-slate-50 cursor-pointer"
+              >
+                <LogOut className="h-3.5 w-3.5" />
+                Sign Out
+              </button>
+            </div>
           </aside>
         </div>
       )}
@@ -375,7 +533,9 @@ export default function App() {
               className="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-800 focus:border-blue-600 focus:outline-none cursor-pointer"
             >
               <option value="Underwriter">Role: Underwriter</option>
-              <option value="Underwriting Manager">Role: Underwriting Manager</option>
+              <option value="Underwriting Manager">
+                Role: Underwriting Manager
+              </option>
             </select>
 
             {/* User Profile */}
@@ -405,11 +565,13 @@ export default function App() {
             </div>
           ) : loadError ? (
             <div className="rounded-xl border border-red-200 bg-red-50 p-6 text-sm text-red-700">
-              <p className="font-semibold">Failed to load UnderwriteAI backend</p>
+              <p className="font-semibold">
+                Failed to load AI Loan Agent backend
+              </p>
               <p className="mt-1">{loadError}</p>
               <button
                 type="button"
-                onClick={refreshAll}
+                onClick={loadWorkspaceData}
                 className="mt-3 rounded-lg bg-red-600 px-4 py-1.5 text-xs font-medium text-white cursor-pointer"
               >
                 Retry
@@ -434,6 +596,25 @@ export default function App() {
                 setOpenCreateSignal(true);
               }}
               onNavigate={(k) => selectNav(k as NavKey)}
+            />
+          ) : nav === 'solutions' ? (
+            <SolutionsHubView
+              applications={applications}
+              actorName={actorName}
+              actorRole={role}
+              onOpenApplication={handleOpenApplication}
+              onBatchCompleted={(updatedApps) => {
+                setApplications(updatedApps);
+                api.getAnalytics().then(setAnalytics).catch(() => {});
+              }}
+              onApplicationUpdated={handleApplicationUpdated}
+              onNavigateModule={(k) => selectNav(k)}
+            />
+          ) : nav === 'integrations' ? (
+            <DataIntegrationsView
+              applications={applications}
+              onApplicationUpdated={handleApplicationUpdated}
+              onOpenApplication={handleOpenApplication}
             />
           ) : nav === 'applications' ? (
             <ApplicationsList

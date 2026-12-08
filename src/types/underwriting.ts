@@ -445,6 +445,8 @@ export interface LoanApplication {
   documentRequests: AdditionalDocumentRequest[];
   internalComments: InternalComment[];
   humanDecision: HumanDecision | null;
+  fraudScreening?: FraudScreeningResult | null;
+  loanStructuring?: LoanOfferStructuring | null;
   processingMetrics: {
     createdAt: string;
     documentReviewSeconds: number;
@@ -452,6 +454,83 @@ export interface LoanApplication {
     totalProcessingMinutes: number;
   };
   updatedAt: string;
+}
+
+export interface FraudScreeningFlag {
+  id: string;
+  category: 'Dedupe' | 'KYC Identity' | 'Cashflow Velocity' | 'Watchlist';
+  severity: 'Low' | 'Medium' | 'High';
+  title: string;
+  detail: string;
+}
+
+export interface FraudScreeningResult {
+  screenedAt: string;
+  overallRisk: 'Low' | 'Moderate' | 'High';
+  riskScore: number;
+  panFormatValid: boolean;
+  panEntityType: string;
+  dedupeMatches: Array<{
+    applicationId: string;
+    borrowerName: string;
+    matchedOn: string[];
+  }>;
+  watchlistStatus: string;
+  flags: FraudScreeningFlag[];
+  disclaimer: string;
+}
+
+export interface SanctionCondition {
+  id: string;
+  condition: string;
+  category: 'KYC' | 'Income' | 'Repayment' | 'Collateral';
+  met: boolean;
+}
+
+export interface LoanOfferStructuring {
+  updatedAt: string;
+  collateralType: 'Unsecured' | 'Residential Property' | 'Vehicle / Auto' | 'Commercial Asset' | 'Fixed Deposit';
+  collateralValue: number;
+  ltvPercent: number | null;
+  riskPricingTier: 'Prime (750–900)' | 'Near-Prime (700–749)' | 'Standard (650–699)' | 'High Risk (<650)';
+  indicativeRateBand: string;
+  maxEligibleAmountAt50Foir: number;
+  sanctionedAmount: number;
+  sanctionedTenureMonths: number;
+  sanctionedRateAnnual: number;
+  sanctionedEmi: number;
+  projectedFoirPercent: number | null;
+  sanctionConditions: SanctionCondition[];
+  updatedBy: string;
+}
+
+export type ConnectorCategory = 'KYC & Bureau' | 'Cashflow & Tax' | 'OCR & Export';
+
+export interface DataConnectorConfig {
+  id: string;
+  name: string;
+  provider: string;
+  category: ConnectorCategory;
+  description: string;
+  dataProvided: string[];
+  mode: 'Sandbox Adapter' | 'Live Server API' | 'Custom Webhook';
+  enabled: boolean;
+  endpointUrl: string;
+  lastSyncedAt: string | null;
+  totalPulls: number;
+  statusLabel: string;
+}
+
+export interface DataSyncLog {
+  id: string;
+  connectorId: string;
+  connectorName: string;
+  applicationId: string;
+  status: 'Success' | 'Warning' | 'Failed';
+  summary: string;
+  payloadPreview: string;
+  timestamp: string;
+  actor: string;
 }
 
 export interface AnalyticsSummary {
@@ -483,3 +562,56 @@ export interface AnalyticsSummary {
     decided: number;
   }>;
 }
+
+export interface BatchDocumentSummary {
+  documentId: string;
+  fileName: string;
+  detectedCategory: DocumentCategory;
+  detectedType: string;
+  extractedApplicantName: string | null;
+  extractedPan: string | null;
+  extractedMonthlyIncome: number | null;
+  confidence: number;
+  verificationStatus: LoanDocument['verificationStatus'];
+  summaryNote: string;
+  tamperingIndicator: string | null;
+  applicationId: string;
+}
+
+export interface BatchApplicantAssessment {
+  applicationId: string;
+  applicantName: string;
+  panNumber: string | null;
+  loanProduct: LoanProduct;
+  requestedAmount: number;
+  documentsCount: number;
+  detectedDocumentTypes: string[];
+  indiaCreditScore: number;
+  creditScoreBand: 'Prime (750–900)' | 'Good (700–749)' | 'Borderline (650–699)' | 'High Risk (<650)';
+  creditBureauDisclaimer: string;
+  monthlyNetIncome: number | null;
+  existingMonthlyObligations: number;
+  proposedMonthlyEmi: number;
+  foirPercent: number | null;
+  eligibilityStatus: 'Eligible' | 'Conditional — Review' | 'Not Eligible';
+  eligibilityScore: number;
+  eligibilityReasons: string[];
+  recommendedAction: 'Approve Recommended' | 'Conditional Review' | 'Decline Recommended';
+  humanInTheLoopStatus: ApplicationStatus;
+  humanDecisionSummary?: string;
+}
+
+export interface BatchIngestRun {
+  id: string;
+  createdAt: string;
+  createdBy: string;
+  totalFilesUploaded: number;
+  processedFilesCount: number;
+  applicantsDiscovered: number;
+  eligibleCount: number;
+  conditionalCount: number;
+  notEligibleCount: number;
+  documents: BatchDocumentSummary[];
+  assessments: BatchApplicantAssessment[];
+}
+

@@ -10,7 +10,7 @@ import type {
 } from '../../src/types/underwriting.ts';
 import { getGeminiClient, GEMINI_MODEL, formatGeminiError } from '../gemini.ts';
 
-const BOUNCE_KEYWORDS = ['bounce', 'return', 'dishonour', 'nsf', 'insufficient', 'ecs ret', 'nach ret', 'chq ret'];
+const BOUNCE_REGEX = /\b(bounce|bounced|returned|return|dishonour|dishonor|nsf|insufficient|ecs ret|nach ret|chq ret)\b/i;
 
 export function categorizeTransactionDeterministic(
   description: string,
@@ -118,9 +118,7 @@ export function computeBankMetricsFromTransactions(params: {
   const existingEmiPayments = Math.round(totalEmiDebits / months);
 
   // Bounced payment detection
-  const bouncedTxns = transactions.filter((t) =>
-    BOUNCE_KEYWORDS.some((kw) => t.description.toLowerCase().includes(kw))
-  );
+  const bouncedTxns = transactions.filter((t) => BOUNCE_REGEX.test(t.description));
 
   // Irregular large cash deposits or unexplained spikes (> 2x declared income)
   const irregularTxns = transactions.filter(

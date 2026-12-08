@@ -51,7 +51,12 @@ export function computeFinancialAnalysis(app: LoanApplication): FinancialAnalysi
     if (doc.category === 'Salary Slips' && doc.processingStatus === 'Processed') {
       for (const field of doc.extractedFields) {
         const label = field.field.toLowerCase();
-        if (label.includes('net salary') || label.includes('net pay') || label.includes('monthly income')) {
+        if (
+          label.includes('net salary') ||
+          label.includes('net pay') ||
+          label.includes('monthly income') ||
+          label.includes('monthly net income')
+        ) {
           const val = parseNumericField(field.correctedValue ?? field.originalValue);
           if (val && (!salarySlipObserved || val > 0)) {
             salarySlipObserved = val;
@@ -218,3 +223,35 @@ export function computeFinancialAnalysis(app: LoanApplication): FinancialAnalysi
     incomeStabilityNotes,
   };
 }
+
+export function calculateMaxEligibleLoan(
+  effectiveMonthlyIncome: number,
+  existingMonthlyObligations: number,
+  annualRatePercent: number,
+  tenureMonths: number,
+  maxFoirPercent = 50
+): number {
+  if (effectiveMonthlyIncome <= 0 || tenureMonths <= 0) return 0;
+  const maxAllowedTotalEmi = (effectiveMonthlyIncome * maxFoirPercent) / 100;
+  const availableEmiCapacity = Math.max(0, maxAllowedTotalEmi - existingMonthlyObligations);
+  if (availableEmiCapacity <= 0) return 0;
+  if (annualRatePercent <= 0) {
+    return Math.round(availableEmiCapacity * tenureMonths);
+  }
+  const r = annualRatePercent / 12 / 100;
+  const factor = Math.pow(1 + r, tenureMonths);
+  const maxPrincipal = (availableEmiCapacity * (factor - 1)) / (r * factor);
+  return Math.max(0, Math.round(maxPrincipal / 5000) * 5000);
+}
+
+export function computeRiskPricingTier(score: number | undefined): {
+  tier: 'Prime (750–900)' | 'Near-Prime (700–749)' | 'Standard (650–699)' | 'High Risk (<650)';
+  indicativeRateBand: string;
+} {
+  const s = score ?? 720;
+  if (s >= 750) return { tier: 'Prime (750–900)', indicativeRateBand: '10.25% – 11.75% p.a.' };
+  if (s >= 700) return { tier: 'Near-Prime (700–749)', indicativeRateBand: '11.75% – 13.50% p.a.' };
+  if (s >= 650) return { tier: 'Standard (650–699)', indicativeRateBand: '13.50% – 15.75% p.a.' };
+  return { tier: 'High Risk (<650)', indicativeRateBand: '16.00%+ (Committee Referral)' };
+}
+
