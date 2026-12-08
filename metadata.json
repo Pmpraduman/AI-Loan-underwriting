@@ -1,0 +1,6 @@
+{
+  "name": "UnderwriteAI — AI-Powered Loan Underwriting Agent",
+  "description": "Enterprise AI-powered loan underwriting workflow assistant for document verification, bank statement analysis, deterministic policy checks, and human-in-the-loop credit review.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

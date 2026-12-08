@@ -1,0 +1,1156 @@
+
+# Build an AI-Powered Loan Underwriting Agent — Full-Stack Working Prototype
+
+Act as a senior fintech product engineer, AI architect, UX designer, and full-stack developer.
+
+Build a complete, functional, interactive web application called **UnderwriteAI — AI-Powered Loan Underwriting Agent**.
+
+This must be a working fintech product prototype, not a landing page, static dashboard, chatbot, or UI-only mockup.
+
+Build the actual application with functional navigation, document uploads, AI-powered document analysis, financial calculations, policy-based underwriting checks, case management, evidence-backed findings, and a human underwriter review workflow.
+
+Do not stop after generating the UI. Implement the backend, connect the AI workflows, create realistic demo data, and test the complete user journey.
+
+---
+
+# 1. PRODUCT VISION
+
+## Product overview
+
+UnderwriteAI is an AI-powered loan underwriting workflow assistant for banks, NBFCs, and digital lending companies.
+
+Traditional loan underwriting involves manually reviewing borrower documents, extracting financial information, verifying details across documents, reviewing bank statements, calculating financial ratios, checking credit bureau information, and evaluating applications against lending policies.
+
+These manual processes create processing delays, operational costs, inconsistent assessments, and limited application handling capacity.
+
+UnderwriteAI assists underwriting teams by automating repetitive document analysis and financial assessment workflows.
+
+The application should:
+
+1. Accept loan applications and borrower documents.
+2. Check document completeness and identify inconsistencies.
+3. Extract relevant borrower and financial information.
+4. Analyze bank statements and income patterns.
+5. Retrieve relevant underwriting policy rules.
+6. Run deterministic financial and eligibility checks.
+7. Identify potential risks, missing information, and policy exceptions.
+8. Generate an evidence-backed underwriting report.
+9. Present the case to a human underwriter for review.
+10. Record the final human decision and its audit trail.
+
+## Core product principle
+
+**AI analyzes. Rules validate. Humans decide.**
+
+The AI must never independently approve or reject a real loan application.
+
+All AI findings must be presented as recommendations or review flags, with supporting evidence and confidence indicators.
+
+This is a prototype, not a production lending or credit decision system.
+
+---
+
+# 2. TARGET USERS AND ROLES
+
+Create two application roles:
+
+### A. Underwriter
+
+- View assigned and unassigned loan applications.
+- Review borrower information.
+- Upload and inspect documents.
+- Run AI document analysis.
+- View financial analysis and underwriting findings.
+- Review policy exceptions.
+- Request additional documents.
+- Add comments and notes.
+- Record a human underwriting decision.
+
+### B. Underwriting Manager
+
+- View all applications.
+- Monitor team workload.
+- Review processing time and operational metrics.
+- Inspect application findings and audit history.
+- View underwriting performance and exception trends.
+
+For the prototype, implement a simple role switcher or demo login. Do not require a complicated authentication setup before the core product works.
+
+---
+
+# 3. APPLICATION STRUCTURE AND NAVIGATION
+
+Create a professional desktop-first web application with a responsive layout.
+
+Use a persistent left sidebar and a top navigation bar.
+
+Sidebar navigation:
+
+1. Overview
+2. Loan Applications
+3. Underwriting Queue
+4. Document Review
+5. Financial Analysis
+6. Policy & Rules
+7. Reports & Analytics
+8. Audit Trail
+9. Settings
+
+Top navigation:
+
+- Product logo: UnderwriteAI
+- Global search
+- Notifications
+- User profile
+- Role selector
+- Demo environment indicator
+
+All navigation items must work and open their respective pages.
+
+---
+
+# 4. OVERVIEW DASHBOARD
+
+Create a useful operational dashboard for an underwriting team.
+
+Show these KPI cards:
+
+- Total Applications
+- Pending Underwriting
+- Documents Awaiting Review
+- Applications Processed
+- Average Processing TAT
+- Cases Requiring Attention
+
+Use realistic seeded demo data.
+
+Below the KPI cards, create:
+
+### A. Application Processing Overview
+
+Show application volume and processing trends over the last seven days.
+
+### B. Underwriting Queue
+
+Display recent applications in a table with:
+
+- Application ID
+- Borrower Name
+- Loan Type
+- Requested Loan Amount
+- Application Date
+- Document Status
+- AI Analysis Status
+- Underwriting Status
+- Assigned Underwriter
+- Action
+
+### C. Applications Requiring Attention
+
+Show cases with:
+
+- Missing documents
+- Inconsistent financial information
+- Unverified bank statement details
+- High existing obligations
+- Policy exceptions
+- Low-confidence AI extraction
+
+### D. Processing Performance
+
+Show:
+
+- Average document review time
+- Average financial analysis time
+- Average total processing time
+- Cases awaiting human review
+
+The dashboard must use actual application data from the backend, not hardcoded values disconnected from the application.
+
+---
+
+# 5. LOAN APPLICATION MANAGEMENT
+
+Create a complete loan application management module.
+
+## Application creation
+
+Add a button: "Create New Application".
+
+Open a form with the following fields:
+
+### Borrower details
+
+- Full Name
+- Date of Birth
+- Mobile Number
+- Email
+- PAN Number
+- Employment Type
+- Employer / Business Name
+- Monthly Net Income
+- Residential Address
+
+### Loan details
+
+- Application ID (auto-generated)
+- Loan Product: Personal Loan, Business Loan, Home Loan, Car Loan
+- Requested Loan Amount
+- Loan Tenure in Months
+- Interest Rate
+- Application Date
+- Assigned Underwriter
+
+### Existing obligations
+
+- Existing Monthly EMI
+- Other Monthly Debt Obligations
+
+Validate required fields and prevent invalid submissions.
+
+On submission:
+
+- Create the application.
+- Generate a unique application ID.
+- Set its initial status to "New".
+- Save it to persistent storage.
+- Open the application detail page.
+
+Include search, filters, sorting, pagination, and application status filters.
+
+---
+
+# 6. APPLICATION DETAIL PAGE
+
+This is the central workspace for the underwriter.
+
+When an application is opened, show:
+
+### Application header
+
+- Application ID
+- Borrower name
+- Loan product
+- Requested amount
+- Application date
+- Assigned underwriter
+- Current application status
+
+### Application progress tracker
+
+Display these stages:
+
+1. Application Created
+2. Documents Uploaded
+3. Document Verification
+4. Financial Analysis
+5. Policy Checks
+6. AI Underwriting Report
+7. Human Review
+8. Final Decision
+
+Each stage should show:
+
+- Pending
+- In Progress
+- Completed
+- Needs Attention
+- Failed
+
+Progress must update when actions are performed.
+
+### Application tabs
+
+Create the following tabs:
+
+- Overview
+- Documents
+- Financial Analysis
+- Credit Bureau
+- Policy Checks
+- AI Underwriting Report
+- Review & Decision
+- Audit History
+
+Every tab must have functional content.
+
+---
+
+# 7. DOCUMENT UPLOAD AND VERIFICATION
+
+This is one of the most important modules.
+
+Create a document upload area supporting PDF, JPG, JPEG, and PNG files.
+
+Allow multiple documents to be uploaded against one application.
+
+Support these document categories:
+
+1. PAN Card
+2. Aadhaar Card
+3. Salary Slips
+4. Bank Statements
+5. Income Tax Returns
+6. Form 16
+7. Employment Proof
+8. Business Financial Statements
+9. Other Supporting Documents
+
+For each uploaded document, display:
+
+- File name
+- Document category
+- Upload date
+- File size
+- Processing status
+- Verification status
+- Extracted information
+- AI confidence
+- Review action
+
+## Document processing workflow
+
+When the user uploads a document:
+
+1. Store the file securely through the application backend.
+2. Identify its document type.
+3. Send the document to Gemini for analysis.
+4. Extract relevant information into structured JSON.
+5. Validate the extracted output.
+6. Save the extracted data against the application.
+7. Display the extracted information to the underwriter.
+
+Use Gemini's multimodal document understanding capabilities for PDF and image analysis.
+
+Do not merely show a fake extraction animation. Connect the upload workflow to an actual server-side Gemini API call.
+
+## Document verification checks
+
+Implement the following checks:
+
+- Document type identification.
+- Required document availability.
+- Borrower name consistency.
+- PAN consistency where applicable.
+- Date and validity checks where applicable.
+- Salary amount extraction.
+- Bank account holder name comparison.
+- Bank statement period detection.
+- Duplicate document detection.
+- Missing pages or unreadable document warnings.
+- Conflicting information across documents.
+
+For each check, show one of:
+
+- Passed
+- Needs Review
+- Failed
+- Unable to Verify
+
+Do not claim that an uploaded document is authentic merely because Gemini extracted information from it.
+
+Possible tampering indicators must be marked as "Potential Issue — Manual Verification Required".
+
+Never invent a missing field. Return null or "Not Found" when information cannot be extracted.
+
+## Document extraction output
+
+For every document, display:
+
+- Extracted field
+- Extracted value
+- Source document
+- Page number, if available
+- Confidence
+- Verification status
+
+Allow the underwriter to correct extracted values.
+
+Store both the original extracted value and the corrected value in the audit history.
+
+---
+
+# 8. BANK STATEMENT ANALYSIS
+
+Create a dedicated bank statement analysis module.
+
+The system should analyze uploaded bank statement PDFs and supported CSV files.
+
+Extract transaction-level information wherever possible.
+
+For each transaction, extract:
+
+- Transaction Date
+- Description
+- Debit
+- Credit
+- Balance
+- Transaction Category
+
+Categorize transactions into:
+
+- Salary / Income
+- Business Receipts
+- EMI Payments
+- Loan Repayments
+- Rent
+- Utilities
+- Transfers
+- Cash Deposits
+- Cash Withdrawals
+- Other
+
+Create a transaction table with search and category filters.
+
+## Financial calculations
+
+Calculate:
+
+- Total Monthly Credits
+- Total Monthly Debits
+- Average Monthly Credits
+- Average Monthly Balance
+- Salary Credit Consistency
+- Existing EMI Payments
+- Returned / Bounced Payment Indicators
+- Irregular Transaction Indicators
+
+Use deterministic code for all calculations.
+
+Do not let the LLM invent or calculate financial totals without validating them against extracted transactions.
+
+Show the calculation period and underlying transaction records.
+
+## Bank statement insights
+
+Generate evidence-backed observations such as:
+
+- Regular salary credits detected.
+- Salary credits vary across months.
+- Multiple EMI debits identified.
+- Low average monthly balance.
+- Potential bounced payment entries.
+- Unexplained large deposits.
+- Significant differences between declared income and bank credits.
+
+Each insight must link to the underlying transactions or document pages.
+
+Do not automatically label a borrower fraudulent or high risk based on a single transaction.
+
+---
+
+# 9. CREDIT BUREAU INTEGRATION
+
+Create a dedicated Credit Bureau module.
+
+For this prototype, implement a mock Credit Bureau API adapter.
+
+Do not connect to an actual bureau or claim that real bureau data has been retrieved.
+
+Add a button: "Fetch Demo Credit Report".
+
+On click, call the backend mock adapter and return a realistic sample report.
+
+Display:
+
+- Demo Credit Score
+- Active Credit Accounts
+- Closed Credit Accounts
+- Total Outstanding Debt
+- Monthly EMI Obligations
+- Recent Credit Enquiries
+- Overdue Accounts
+- Payment History
+- Report Date
+
+Add a clear "SIMULATED DATA" label.
+
+Allow the underwriter to inspect the report details.
+
+The mock adapter must be modular so a real authorized bureau API can be integrated later.
+
+Do not generate a real credit score from sensitive personal attributes.
+
+---
+
+# 10. FINANCIAL ANALYSIS ENGINE
+
+Create a structured financial analysis module.
+
+Use deterministic backend calculations.
+
+Calculate the following indicators:
+
+### A. Monthly Net Income
+
+Use declared monthly net income and extracted income evidence.
+
+Display differences between declared and observed income.
+
+### B. Existing Monthly Obligations
+
+Calculate existing monthly EMI obligations using available verified data.
+
+Avoid double-counting the same obligation across multiple sources.
+
+### C. FOIR
+
+Calculate:
+
+FOIR = (Existing Monthly Obligations + Proposed Monthly EMI) / Monthly Net Income × 100
+
+Clearly display the input values and formula.
+
+### D. Proposed EMI
+
+Use the standard reducing-balance EMI formula:
+
+EMI = P × r × (1+r)^n / ((1+r)^n - 1)
+
+Where:
+
+- P = Loan principal
+- r = Monthly interest rate
+- n = Number of monthly installments
+
+Handle zero interest rates correctly.
+
+### E. Repayment Capacity
+
+Show:
+
+- Monthly Net Income
+- Existing Monthly Obligations
+- Proposed EMI
+- Total Monthly Obligations
+- Estimated Monthly Surplus
+- FOIR
+
+### F. Income Stability
+
+Assess the consistency of income across available months.
+
+Use transparent rules and show the supporting data.
+
+All financial metrics must be calculated using actual extracted or manually verified values.
+
+If inputs are missing, clearly mark the calculation as incomplete.
+
+---
+
+# 11. UNDERWRITING POLICY KNOWLEDGE BASE — RAG
+
+Create a Policy & Rules module.
+
+The underwriter or manager should be able to:
+
+- Add a lending policy.
+- Upload a policy PDF.
+- View existing policy documents.
+- Search policy content.
+- Add and edit structured rules.
+- Activate or deactivate rules.
+- View policy version and effective date.
+
+For the prototype, create a sample policy knowledge base for a fictional NBFC called "Demo Finance Ltd."
+
+Create sample policy rules for a Personal Loan product.
+
+Example configurable rules:
+
+- Minimum borrower age.
+- Minimum monthly net income.
+- Maximum loan amount.
+- Maximum loan tenure.
+- Maximum FOIR.
+- Minimum employment tenure.
+- Required documents.
+- Acceptable income evidence.
+- Existing overdue obligations requiring review.
+
+Clearly label all sample policy values as illustrative. They must not be represented as actual RBI or NBFC requirements.
+
+## RAG implementation
+
+Implement a real retrieval workflow:
+
+1. Extract text from uploaded policy documents.
+2. Split content into manageable chunks.
+3. Store chunks with source document, page number, section, and version metadata.
+4. Retrieve relevant chunks based on the application's underwriting checks.
+5. Send the retrieved policy context to Gemini.
+6. Generate a structured explanation of applicable rules.
+7. Display the exact source policy and relevant page or section.
+
+Use an appropriate lightweight retrieval implementation that works in the AI Studio environment. Keep the retrieval layer modular so it can later be replaced with ChromaDB or another vector database.
+
+Do not invent policy clauses or citations.
+
+If no supporting policy content is found, return "No matching policy evidence found".
+
+---
+
+# 12. RULE-BASED UNDERWRITING ENGINE
+
+Create a deterministic policy rules engine.
+
+The rules engine must evaluate application data against configured policies.
+
+Examples:
+
+- Required documents present or missing.
+- Minimum age check.
+- Minimum income check.
+- Loan amount within configured limits.
+- Loan tenure within configured limits.
+- FOIR against configured policy threshold.
+- Employment tenure against configured policy threshold.
+- Income evidence consistency.
+- Existing overdue obligations.
+
+Each rule should return:
+
+- Rule ID
+- Rule Name
+- Input Values
+- Policy Threshold
+- Evaluation Result
+- Explanation
+- Evidence Reference
+
+Possible results:
+
+- Pass
+- Fail
+- Needs Review
+- Not Evaluated
+
+Important:
+
+A failed rule does not automatically mean the loan must be rejected.
+
+The system must present the result to the underwriter for review.
+
+Never use protected or sensitive personal attributes such as religion, caste, ethnicity, gender, or political affiliation as underwriting features.
+
+---
+
+# 13. AI UNDERWRITING AGENT
+
+This is the central AI workflow.
+
+Create an "Run AI Underwriting Analysis" button on the application detail page.
+
+When clicked, execute the following workflow:
+
+### Step 1 — Application Context
+
+Collect:
+
+- Borrower information.
+- Loan details.
+- Uploaded documents.
+- Extracted financial information.
+- Bank statement analysis.
+- Credit bureau demo data.
+- Applicable policy rules.
+
+### Step 2 — Document Review
+
+Identify:
+
+- Missing documents.
+- Conflicting details.
+- Incomplete information.
+- Unreadable documents.
+- Potential verification issues.
+
+### Step 3 — Financial Assessment
+
+Analyze:
+
+- Income consistency.
+- Existing obligations.
+- Proposed EMI.
+- FOIR.
+- Monthly repayment surplus.
+- Bank statement patterns.
+
+### Step 4 — Credit Information Review
+
+Analyze the available demo credit report:
+
+- Existing debt obligations.
+- Overdue indicators.
+- Payment history.
+- Recent credit enquiries.
+
+Clearly identify all simulated data.
+
+### Step 5 — Policy Evaluation
+
+Compare the application with the retrieved lending policies and deterministic rule results.
+
+### Step 6 — Risk and Exception Identification
+
+Identify specific issues requiring human attention.
+
+Examples:
+
+- Declared income differs from observed salary credits.
+- Multiple EMI obligations detected.
+- Missing salary slip.
+- Bank statement period is incomplete.
+- FOIR exceeds the configured sample policy threshold.
+- Policy evidence is unavailable.
+- Credit bureau information requires manual review.
+
+Every finding must contain:
+
+- Finding title.
+- Severity: Low, Medium, High.
+- Description.
+- Evidence.
+- Source document or transaction.
+- Applicable policy clause, if available.
+- Suggested next action.
+- Confidence indicator.
+
+Severity is a review-priority indicator, not a creditworthiness score.
+
+### Step 7 — Generate Underwriting Report
+
+Generate a structured, evidence-backed report with these sections:
+
+1. Application Summary
+2. Borrower Financial Overview
+3. Document Verification Summary
+4. Bank Statement Analysis
+5. Credit Bureau Summary
+6. Financial Ratios
+7. Policy Compliance
+8. Risk Indicators
+9. Missing Information
+10. Policy Exceptions
+11. Recommended Next Actions
+12. Human Underwriter Review
+
+The report must distinguish between:
+
+- Verified information.
+- AI-extracted information.
+- Simulated information.
+- Manually entered information.
+- Missing or unverified information.
+
+Do not fabricate missing values, source documents, policy clauses, credit bureau records, or verification results.
+
+The report must not make an autonomous final loan approval or rejection.
+
+---
+
+# 14. HUMAN UNDERWRITER REVIEW
+
+Create a dedicated review screen.
+
+Show the full underwriting report and all supporting evidence.
+
+Allow the underwriter to:
+
+- Accept an AI finding.
+- Reject an AI finding.
+- Edit an AI finding.
+- Add a manual finding.
+- Add internal comments.
+- Request additional documents.
+- Mark documents as manually verified.
+- Resolve policy exceptions.
+- Escalate the application to a manager.
+
+## Final human decision
+
+Provide these options:
+
+- Approve
+- Reject
+- Request More Information
+- Escalate for Further Review
+
+Before saving the decision, require:
+
+- Decision reason.
+- Reviewer name.
+- Review timestamp.
+
+Display a confirmation step before saving.
+
+The final decision must be explicitly made by the human underwriter.
+
+Store the final decision and its reasoning in the audit trail.
+
+---
+
+# 15. AUDIT TRAIL
+
+Implement a complete audit history.
+
+Record:
+
+- Application created.
+- Document uploaded.
+- Document analyzed.
+- Extracted information corrected.
+- Bank statement analyzed.
+- Demo bureau report fetched.
+- Policy retrieved.
+- Rules evaluated.
+- AI analysis generated.
+- AI findings edited.
+- Documents requested.
+- Human decision recorded.
+
+For each event store:
+
+- Event ID.
+- Application ID.
+- User or system actor.
+- Action.
+- Timestamp.
+- Previous value, if applicable.
+- New value, if applicable.
+- Supporting reference.
+
+Display the audit history in chronological order.
+
+Never silently overwrite the original AI extraction or previous human decisions.
+
+---
+
+# 16. REPORTS AND ANALYTICS
+
+Create an operational analytics page.
+
+Include:
+
+- Total applications processed.
+- Average underwriting TAT.
+- Average document processing time.
+- Average financial analysis time.
+- Percentage of cases requiring manual review.
+- Number of incomplete applications.
+- Most common document issues.
+- Most common policy exceptions.
+- Underwriter workload.
+- Application processing trends.
+
+Use actual stored demo application records.
+
+Provide date filters and loan product filters.
+
+Allow exporting the underwriting report as PDF and CSV where feasible.
+
+## Target impact measurement
+
+The product's business objective is to target a 40% reduction in loan processing turnaround time.
+
+Display this as a target, not an achieved result.
+
+Show:
+
+- Baseline processing TAT.
+- Current demo processing TAT.
+- Estimated TAT reduction.
+- Target TAT reduction: 40%.
+
+Clearly label the values as prototype/demo measurements.
+
+---
+
+# 17. DEMO DATA AND END-TO-END TESTING
+
+Seed the application with at least three realistic fictional applications.
+
+### Case A — Complete Application
+
+- Stable declared income.
+- Consistent salary credits.
+- Required documents available.
+- Sample policy checks pass.
+- No major inconsistencies.
+
+### Case B — Application Requiring Review
+
+- Declared income differs from observed bank credits.
+- Multiple EMI obligations.
+- FOIR above the illustrative policy threshold.
+- One missing supporting document.
+
+### Case C — Incomplete Application
+
+- Missing salary slips.
+- Incomplete bank statement period.
+- Some unreadable document pages.
+- Financial calculations incomplete.
+
+Use fictional borrower identities and fictional financial data.
+
+Do not use real people's personal information.
+
+The user must be able to open all three cases and inspect their details.
+
+Create demo documents or realistic sample structured document data so the product can be tested immediately.
+
+Do not make seeded demo cases look like actual customers.
+
+---
+
+# 18. TECHNICAL ARCHITECTURE
+
+Build the application using the environment supported by Google AI Studio Build mode.
+
+Preferred implementation:
+
+### Frontend
+
+- React
+- TypeScript
+- Responsive design
+- Component-based architecture
+- Reusable UI components
+
+### Backend
+
+- Server-side Node.js runtime
+- REST API endpoints
+- Modular service architecture
+- Server-side Gemini API calls
+
+### AI
+
+- Gemini API using the currently available supported model.
+- Structured JSON outputs.
+- Multimodal PDF and image understanding.
+- Function calling where appropriate.
+- Evidence-grounded prompts.
+- Server-side response validation.
+
+### Database
+
+Use Firestore if persistent storage is available and can be configured in the project.
+
+Otherwise, implement a reliable prototype persistence layer and make the storage adapter easy to replace.
+
+### Core backend modules
+
+Create separate services for:
+
+- Application Service
+- Document Processing Service
+- Document Verification Service
+- Bank Statement Analysis Service
+- Credit Bureau Adapter
+- Financial Calculation Engine
+- Policy Retrieval Service
+- Underwriting Rules Engine
+- AI Underwriting Service
+- Human Review Service
+- Audit Service
+- Analytics Service
+
+### API design
+
+Create functional backend endpoints for:
+
+- Creating and retrieving applications.
+- Uploading and retrieving documents.
+- Running document extraction.
+- Running document verification.
+- Running bank statement analysis.
+- Fetching simulated credit bureau data.
+- Running financial calculations.
+- Retrieving applicable policies.
+- Evaluating underwriting rules.
+- Running AI underwriting analysis.
+- Saving human review decisions.
+- Retrieving audit history.
+- Generating reports.
+
+Use appropriate loading, success, empty, and error states.
+
+Validate all API inputs.
+
+Validate Gemini's structured outputs before saving them.
+
+Keep all API keys and external service credentials on the server.
+
+Never expose secrets in frontend code.
+
+---
+
+# 19. INTEGRATION DESIGN
+
+Build modular integration adapters for:
+
+### Gemini
+
+Actual server-side integration for document understanding, structured extraction, policy analysis, and underwriting report generation.
+
+### AWS Textract
+
+Create an integration interface for AWS Textract.
+
+If credentials are unavailable, use Gemini document understanding as the active prototype implementation.
+
+Clearly label Textract as not connected.
+
+### Credit Bureau
+
+Create a mock adapter that returns fictional credit report data.
+
+### Bank Statement API
+
+Create a mock adapter that can return fictional account and transaction data.
+
+Uploaded bank statement analysis must work independently of the mock API.
+
+Do not claim that any external provider has been integrated when it has not.
+
+---
+
+# 20. UI/UX DESIGN REQUIREMENTS
+
+The product must look like a professional B2B fintech underwriting platform.
+
+Design references:
+
+- Modern enterprise fintech SaaS.
+- Clean and minimal interface.
+- Professional banking software.
+- Data-dense but readable layouts.
+- Clear information hierarchy.
+
+Visual style:
+
+- White and light neutral backgrounds.
+- Dark navy text.
+- Subtle grey borders.
+- Restrained blue accent color.
+- Green for passed checks.
+- Amber for review required.
+- Red for failed checks.
+- Consistent spacing.
+- Clear typography.
+- Professional tables and cards.
+- Simple charts.
+- Minimal shadows.
+- No unnecessary gradients.
+- No oversized decorative illustrations.
+
+Use a consistent design system across all pages.
+
+The application should feel like a real product used by a bank or NBFC underwriting team.
+
+Avoid generic chatbot interfaces.
+
+Avoid making the AI assistant the main screen. The main screen should be the application and underwriting workspace.
+
+---
+
+# 21. IMPORTANT AI SAFETY AND RELIABILITY REQUIREMENTS
+
+These requirements are mandatory:
+
+1. Never invent document contents.
+2. Never invent financial figures.
+3. Never invent credit bureau information.
+4. Never invent policy clauses.
+5. Never invent source page references.
+6. Distinguish extracted, verified, simulated, and manually entered data.
+7. Show missing information explicitly.
+8. Use deterministic code for financial calculations.
+9. Use deterministic code for policy threshold checks.
+10. Use AI for document understanding, information extraction, summarization, and evidence-backed findings.
+11. Require human review before any final underwriting decision.
+12. Do not use protected personal attributes for creditworthiness analysis.
+13. Do not treat AI confidence as proof of document authenticity.
+14. Maintain an audit trail of AI and human actions.
+15. If Gemini fails, show a clear error and allow retry.
+16. Never display fake success messages for operations that did not complete.
+
+---
+
+# 22. FUNCTIONAL ACCEPTANCE CRITERIA
+
+The prototype is complete only when all of the following work:
+
+- User can open the dashboard.
+- User can create a new loan application.
+- User can open and edit application details.
+- User can upload PDF and image documents.
+- Uploaded documents are processed through Gemini.
+- Extracted information is displayed in structured fields.
+- User can correct extracted values.
+- Bank statements can be analyzed.
+- Financial ratios are calculated correctly.
+- Demo credit bureau data can be fetched.
+- Underwriting policies can be added and retrieved.
+- Applicable policy rules can be evaluated.
+- AI underwriting analysis can be executed.
+- Findings include supporting evidence.
+- Human underwriter can review and modify findings.
+- Human underwriter can request more information.
+- Human underwriter can record a final decision.
+- All important actions are recorded in the audit trail.
+- Dashboard analytics reflect application data.
+- Report export works where implemented.
+- Application data persists after refresh.
+- All navigation links and primary buttons work.
+- The application has no broken screens or placeholder buttons.
+
+---
+
+# 23. BUILD AND DELIVERY INSTRUCTIONS
+
+Build the complete application in the current Google AI Studio project.
+
+Do not respond with an architecture explanation instead of building the product.
+
+Do not create only a landing page.
+
+Do not leave core workflows as static mockups.
+
+Implement the working application first, then refine the UI.
+
+Create clean, maintainable, modular code.
+
+Use realistic fictional seed data.
+
+Run the application and inspect the live preview.
+
+Fix build errors, runtime errors, broken imports, missing dependencies, and nonfunctional buttons.
+
+Test the following end-to-end journey:
+
+1. Open a demo loan application.
+2. Inspect borrower information.
+3. Upload a bank statement and salary slip.
+4. Run Gemini document extraction.
+5. Review extracted financial information.
+6. Run bank statement analysis.
+7. Fetch simulated credit bureau data.
+8. Calculate FOIR and proposed EMI.
+9. Retrieve applicable underwriting policies.
+10. Execute deterministic policy checks.
+11. Run the AI underwriting agent.
+12. Inspect the evidence-backed report.
+13. Correct one AI finding.
+14. Request additional documentation.
+15. Record a human underwriting decision.
+16. Inspect the audit trail.
+17. Open the analytics dashboard.
+
+If any step fails, fix it before considering the prototype complete.
+
+Prioritize a genuinely working end-to-end application over superficial visual polish.
+
+**Final deliverable: A functional, interactive, AI-powered loan underwriting web application that demonstrates the complete journey from loan application intake to AI-assisted underwriting and human final review.**
