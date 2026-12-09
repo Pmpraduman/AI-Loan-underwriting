@@ -8,16 +8,33 @@ export interface AuthUser {
   name: string;
   email: string;
   role: UserRole;
+  authProvider?: 'local' | 'google';
   createdAt: string;
 }
 
 interface StoredAuthUser extends AuthUser {
   passwordSalt: string;
   passwordHash: string;
+  googleUid?: string;
 }
 
 const DATA_DIR = path.resolve(process.cwd(), 'data');
 const USERS_FILE = path.resolve(DATA_DIR, 'auth-users.json');
+const FIREBASE_CONFIG_FILE = path.resolve(process.cwd(), 'firebase-applet-config.json');
+
+function getFirebaseApiKey(): string {
+  if (fs.existsSync(FIREBASE_CONFIG_FILE)) {
+    try {
+      const cfg = JSON.parse(fs.readFileSync(FIREBASE_CONFIG_FILE, 'utf-8')) as {
+        apiKey?: string;
+      };
+      if (cfg.apiKey) return cfg.apiKey;
+    } catch {
+      // Ignore malformed config read
+    }
+  }
+  return process.env.FIREBASE_WEB_API_KEY?.trim() || '';
+}
 
 // Session signing secret held in memory unless configured via process.env
 const SESSION_SECRET =
@@ -90,6 +107,7 @@ function readUsers(): StoredAuthUser[] {
         name: 'Ananya Rao',
         email: 'underwriter@ailoanagent.demo',
         role: 'Underwriter',
+        authProvider: 'local',
         createdAt: '2026-12-01T09:00:00Z',
         passwordSalt: uw.salt,
         passwordHash: uw.hash,
@@ -99,6 +117,7 @@ function readUsers(): StoredAuthUser[] {
         name: 'Rajeshwari Menon',
         email: 'manager@ailoanagent.demo',
         role: 'Underwriting Manager',
+        authProvider: 'local',
         createdAt: '2026-12-01T09:05:00Z',
         passwordSalt: mgr.salt,
         passwordHash: mgr.hash,
@@ -123,6 +142,7 @@ export function sanitizeUser(u: StoredAuthUser): AuthUser {
     name: u.name,
     email: u.email,
     role: u.role,
+    authProvider: u.authProvider || 'local',
     createdAt: u.createdAt,
   };
 }
@@ -149,6 +169,7 @@ export function registerUser(params: {
     name: params.name.trim(),
     email,
     role: params.role === 'Underwriting Manager' ? 'Underwriting Manager' : 'Underwriter',
+    authProvider: 'local',
     createdAt: new Date().toISOString(),
     passwordSalt: salt,
     passwordHash: hash,
@@ -171,4 +192,97 @@ export function authenticateUser(
   }
   const safe = sanitizeUser(user);
   return { user: safe, token: issueSessionToken(safe) };
+}
+
+export async function verifyFirebaseGoogleIdToken(idToken: string): Promise<{
+  uid: string;
+  email: string;
+  displayName: string;
+  emailVerified: boolean;
+}> {
+  const apiKey = getFirebaseApiKey();
+  if (!apiKey) {
+    throw new Error('Firebase Web API key is not configured on the server.');
+  }
+
+  const response = await fetch(
+    `https://identitytoolkit.googleapis.com/v1/accounts:lookup?key=${encodeURIComponent(apiKey)}`,
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ idToken }),
+    }
+  );
+
+  if (!response.ok) {
+    throw new Error('Google sign-in token verification failed.');
+  }
+
+  const data = (await response.json()) as {
+    users?: Array<{
+      localId?: string;
+      email?: string;
+      displayName?: string;
+      emailVerified?: boolean;
+    }>;
+  };
+  const verified = data.users?.[0];
+  if (!verified?.localId || !verified?.email) {
+    throw new Error('Verified Google profile could not be retrieved.');
+  }
+
+  return {
+    uid: verified.localId,
+    email: verified.email.trim().toLowerCase(),
+    displayName: verified.displayName?.trim() || verified.email.split('@')[0],
+    emailVerified: Boolean(verified.emailVerified),
+  };
+}
+
+export function authenticateOrRegisterGoogleUser(params: {
+  uid: string;
+  email: string;
+  name: string;
+  role?: UserRole;
+}): { user: AuthUser; token: string; isNewUser: boolean } {
+  const users = readUsers();
+  const normalizedEmail = params.email.trim().toLowerCase();
+  const existingIdx = users.findIndex((u) => u.email.toLowerCase() === normalizedEmail);
+
+  if (existingIdx !== -1) {
+    const existing = users[existingIdx];
+    let dirty = false;
+    if (!existing.googleUid) {
+      existing.googleUid = params.uid;
+      dirty = true;
+    }
+    if (!existing.authProvider) {
+      existing.authProvider = 'google';
+      dirty = true;
+    }
+    if (dirty) {
+      users[existingIdx] = existing;
+      writeUsers(users);
+    }
+    const safe = sanitizeUser(existing);
+    return { user: safe, token: issueSessionToken(safe), isNewUser: false };
+  }
+
+  // Generate an unguessable random credential placeholder so local password login cannot bypass Google auth
+  const { salt, hash } = hashPassword(crypto.randomBytes(32).toString('hex'));
+  const newUser: StoredAuthUser = {
+    id: `USR-${crypto.randomUUID().slice(0, 6).toUpperCase()}`,
+    name: params.name.trim() || normalizedEmail.split('@')[0],
+    email: normalizedEmail,
+    role: params.role === 'Underwriting Manager' ? 'Underwriting Manager' : 'Underwriter',
+    authProvider: 'google',
+    googleUid: params.uid,
+    createdAt: new Date().toISOString(),
+    passwordSalt: salt,
+    passwordHash: hash,
+  };
+  users.push(newUser);
+  writeUsers(users);
+  const safe = sanitizeUser(newUser);
+  return { user: safe, token: issueSessionToken(safe), isNewUser: true };
 }

@@ -17,12 +17,14 @@ export interface AuthUser {
   name: string;
   email: string;
   role: UserRole;
+  authProvider?: 'local' | 'google';
   createdAt: string;
 }
 
 export interface AuthSessionResponse {
   user: AuthUser;
   token: string;
+  isNewUser?: boolean;
 }
 
 export interface PublicSummary {
@@ -86,6 +88,13 @@ export const api = {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ name, email, password, role }),
+    }),
+
+  loginWithGoogle: (idToken: string, mode: 'login' | 'signup', role?: UserRole) =>
+    requestJson<AuthSessionResponse>('/api/auth/google', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ idToken, mode, role }),
     }),
 
   getMe: () => requestJson<{ user: AuthUser }>('/api/auth/me'),

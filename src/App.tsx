@@ -31,6 +31,7 @@ import {
   type AuthUser,
   type PublicSummary,
 } from './lib/api';
+import { signInWithGooglePopup, signOutFirebase } from './lib/firebaseAuth';
 import { LandingPage, type WorkspaceTarget } from './components/LandingPage';
 import { AuthModal } from './components/AuthModal';
 import { OverviewDashboard } from './components/OverviewDashboard';
@@ -137,7 +138,18 @@ export default function App() {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
+  const handleDirectGoogleAuth = async (intent: 'login' | 'signup') => {
+    const googleResult = await signInWithGooglePopup();
+    const session = await api.loginWithGoogle(
+      googleResult.idToken,
+      intent,
+      'Underwriter'
+    );
+    await handleAuthenticated(session);
+  };
+
   const handleSignOut = () => {
+    signOutFirebase().catch(() => {});
     setAuthToken(null);
     setAuthUser(null);
     setApplications([]);
@@ -264,6 +276,7 @@ export default function App() {
           publicSummary={publicSummary}
           authUser={authUser}
           onOpenAuth={handleOpenAuth}
+          onGoogleAuth={handleDirectGoogleAuth}
           onSignOut={handleSignOut}
           onEnterWorkspace={handleEnterWorkspace}
         />

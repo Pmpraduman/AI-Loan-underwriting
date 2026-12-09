@@ -561,6 +561,23 @@ export interface AnalyticsSummary {
     pending: number;
     decided: number;
   }>;
+  tenCoreMetrics: {
+    ocrAccuracyPercent: number;
+    stpRecommendationRatePercent: number;
+    humanAiAgreementRatePercent: number;
+    humanOverrideRatePercent: number;
+    policyExceptionRatePercent: number;
+    dataCompletenessRatePercent: number;
+    fraudFlagRatePercent: number;
+    humanGovernanceCoveragePercent: number;
+    riskBandDistribution: {
+      prime: number;
+      good: number;
+      borderline: number;
+      highRisk: number;
+      unrated: number;
+    };
+  };
 }
 
 export interface BatchDocumentSummary {

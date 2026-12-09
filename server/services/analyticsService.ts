@@ -155,6 +155,87 @@ export function computeAnalytics(filters?: {
       ? Math.max(0, Math.round(((baselineTatMinutes - avgTat) / baselineTatMinutes) * 100))
       : 0;
 
+  // Compute the 10 Core AI Underwriting Metrics from live portfolio data
+  let totalFields = 0;
+  let untouchedOrVerifiedFields = 0;
+  for (const app of apps) {
+    for (const doc of app.documents) {
+      for (const f of doc.extractedFields) {
+        totalFields += 1;
+        if (
+          f.verificationStatus === 'Verified' ||
+          f.verificationStatus === 'AI-Extracted'
+        ) {
+          untouchedOrVerifiedFields += 1;
+        }
+      }
+    }
+  }
+  const ocrAccuracyPercent =
+    totalFields > 0 ? Math.round((untouchedOrVerifiedFields / totalFields) * 100) : 0;
+
+  const stpCleanCount = apps.filter((a) => !isAttentionCase(a)).length;
+  const stpRecommendationRatePercent =
+    totalApplications > 0 ? Math.round((stpCleanCount / totalApplications) * 100) : 0;
+
+  const decidedApps = apps.filter((a) => decidedStatuses.has(a.status));
+  let agreedCount = 0;
+  for (const app of decidedApps) {
+    const hasFailedRules = app.ruleEvaluations.some((r) => r.result === 'Fail');
+    const recommendedApprove = !hasFailedRules && !isAttentionCase(app);
+    const humanApproved = app.status === 'Approved';
+    if ((recommendedApprove && humanApproved) || (!recommendedApprove && !humanApproved)) {
+      agreedCount += 1;
+    }
+  }
+  const humanAiAgreementRatePercent =
+    decidedApps.length > 0 ? Math.round((agreedCount / decidedApps.length) * 100) : 100;
+  const humanOverrideRatePercent =
+    decidedApps.length > 0 ? Math.max(0, 100 - humanAiAgreementRatePercent) : 0;
+
+  const appsWithPolicyException = apps.filter((a) =>
+    a.ruleEvaluations.some((r) => r.result === 'Fail')
+  ).length;
+  const policyExceptionRatePercent =
+    totalApplications > 0
+      ? Math.round((appsWithPolicyException / totalApplications) * 100)
+      : 0;
+
+  const completeAppsCount = Math.max(0, totalApplications - incompleteApplicationsCount);
+  const dataCompletenessRatePercent =
+    totalApplications > 0 ? Math.round((completeAppsCount / totalApplications) * 100) : 0;
+
+  const fraudFlaggedApps = apps.filter(
+    (a) =>
+      a.fraudScreening?.overallRisk === 'High' ||
+      a.fraudScreening?.overallRisk === 'Moderate' ||
+      a.documents.some((d) => Boolean(d.tamperingIndicator))
+  ).length;
+  const fraudFlagRatePercent =
+    totalApplications > 0 ? Math.round((fraudFlaggedApps / totalApplications) * 100) : 0;
+
+  const humanSignedDecidedCount = decidedApps.filter((a) => Boolean(a.humanDecision)).length;
+  const humanGovernanceCoveragePercent =
+    decidedApps.length > 0
+      ? Math.round((humanSignedDecidedCount / decidedApps.length) * 100)
+      : 100;
+
+  const riskBandDistribution = {
+    prime: 0,
+    good: 0,
+    borderline: 0,
+    highRisk: 0,
+    unrated: 0,
+  };
+  for (const app of apps) {
+    const score = app.creditBureauReport?.demoCreditScore;
+    if (score === undefined || score === null) riskBandDistribution.unrated += 1;
+    else if (score >= 750) riskBandDistribution.prime += 1;
+    else if (score >= 700) riskBandDistribution.good += 1;
+    else if (score >= 650) riskBandDistribution.borderline += 1;
+    else riskBandDistribution.highRisk += 1;
+  }
+
   return {
     totalApplications,
     pendingUnderwriting,
@@ -173,5 +254,16 @@ export function computeAnalytics(filters?: {
     commonDocumentIssues,
     commonPolicyExceptions,
     underwriterWorkload,
+    tenCoreMetrics: {
+      ocrAccuracyPercent,
+      stpRecommendationRatePercent,
+      humanAiAgreementRatePercent,
+      humanOverrideRatePercent,
+      policyExceptionRatePercent,
+      dataCompletenessRatePercent,
+      fraudFlagRatePercent,
+      humanGovernanceCoveragePercent,
+      riskBandDistribution,
+    },
   };
 }

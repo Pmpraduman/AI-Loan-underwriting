@@ -48,6 +48,7 @@ interface LandingPageProps {
     target?: WorkspaceTarget,
     applicationId?: string
   ) => void;
+  onGoogleAuth: (intent: 'login' | 'signup') => Promise<void>;
   onSignOut: () => void;
   onEnterWorkspace: (target?: WorkspaceTarget, applicationId?: string) => void;
 }
@@ -181,6 +182,22 @@ const FEATURE_STEPS: FeatureStep[] = [
     sampleAppId: 'APP-2026-1041',
     icon: UserCheck,
   },
+  {
+    number: '08',
+    title: 'Executive Underwriting Cockpit & 10 AI Metrics',
+    summary:
+      'Inspect Document Processing progress, Financial Spreading, Credit Analysis, Policy Evaluation, and 10 monthly underwriting KPIs.',
+    detail:
+      'Senior Product Managers and Credit Heads get a real-time cockpit per borrower alongside 10 core AI underwriting metrics benchmarked at 1,000+ monthly applications—covering OCR accuracy, STP rate, manual review escalation, human overrides, and fraud flags.',
+    mechanismLabel: 'Portfolio & Case Telemetry',
+    mechanismItems: [
+      'Live Document Processing bar across Bank, Tax, KYC & Supporting files',
+      '3-column Financial Spreading, Credit Analysis & Policy Evaluation cockpit',
+      '10 AI Underwriting Metrics tracked live & modeled at 1,000+ apps/month',
+    ],
+    target: 'analytics',
+    icon: FileSearch,
+  },
 ];
 
 const DATA_CONNECTOR_SHOWCASE = [
@@ -251,18 +268,114 @@ const PIPELINE_STAGES = [
   },
 ];
 
+const COCKPIT_SAMPLES = [
+  {
+    id: 'APP-2026-1041',
+    borrower: 'Rohan Mehta',
+    facility: 'Personal Loan · ₹8,50,000',
+    docsAnalyzed: 4,
+    docsTotal: 4,
+    financialStatements: 1,
+    taxReturns: 1,
+    kycDocs: 1,
+    supportingDocs: 1,
+    annualIncome: '₹11,40,000',
+    monthlySurplus: '₹44,200/mo',
+    marginPct: '46.5%',
+    dscr: '1.87x',
+    foir: '41.2%',
+    riskRating: 'Prime A+',
+    riskSub: 'Investment / Prime Grade',
+    creditScore: 782,
+    paymentHistory: 'Excellent (0 DPD)',
+    leverage: '1.6x',
+    complianceStatus: 'Compliant · Ready',
+    checksPassed: '7 of 7 checks passed',
+    fraudStatus: 'Low Risk (12/100)',
+    ltvStatus: 'Unsecured',
+    insightPosition:
+      'Consistent salary credits of ₹95,000/mo with zero NACH bounces and healthy 46.5% post-EMI surplus.',
+    insightStructure:
+      '₹8,50,000 Personal Loan, 36-month amortization @ 11.75% p.a. (₹28,125/mo EMI) within 50% FOIR cap.',
+    insightMonitoring:
+      'E-NACH auto-debit mandate verification & final authorized human underwriter sign-off required.',
+  },
+  {
+    id: 'APP-2026-1042',
+    borrower: 'Priya Nair',
+    facility: 'Personal Loan · ₹12,00,000',
+    docsAnalyzed: 4,
+    docsTotal: 4,
+    financialStatements: 1,
+    taxReturns: 1,
+    kycDocs: 1,
+    supportingDocs: 1,
+    annualIncome: '₹13,20,000',
+    monthlySurplus: '₹32,800/mo',
+    marginPct: '29.8%',
+    dscr: '1.42x',
+    foir: '54.6%',
+    riskRating: 'BBB+ Watch',
+    riskSub: 'Borderline · Exception Review',
+    creditScore: 718,
+    paymentHistory: '1× 30 DPD (Historical)',
+    leverage: '2.7x',
+    complianceStatus: 'Manual Review',
+    checksPassed: '5 of 7 checks passed',
+    fraudStatus: 'Low Risk (24/100)',
+    ltvStatus: 'Unsecured',
+    insightPosition:
+      'Observed bank salary ₹1,10,000/mo matches slips, but existing housing EMI pushes FOIR to 54.6%.',
+    insightStructure:
+      'Counter-offer recommended: ₹9,50,000 at 48-month tenure to bring FOIR safely under 48% policy ceiling.',
+    insightMonitoring:
+      'Human underwriter exception rationale required or borrower consent for counter-offer structure.',
+  },
+];
+
+const TEN_METRICS_BENCHMARK = [
+  { num: '01', name: 'OCR Extraction Accuracy', value: '96.4%', count: '3,856 / 4,000 docs', note: 'PAN, Aadhaar, salary slip & bank data parsed accurately' },
+  { num: '02', name: 'Straight-Through Rate', value: '76.0%', count: '760 / 1,000 apps', note: 'Clear AI Approve/Reject recommendation without gaps' },
+  { num: '03', name: 'Manual Review Rate', value: '24.0%', count: '240 / 1,000 apps', note: 'Borderline cases routed to Human-in-the-Loop' },
+  { num: '04', name: 'Human–AI Agreement', value: '91.5%', count: '915 / 1,000 apps', note: 'Final human decisions matching AI recommendation' },
+  { num: '05', name: 'Human Override Rate', value: '8.5%', count: '85 / 1,000 apps', note: 'Authorized underwriter overrides with logged rationale' },
+  { num: '06', name: 'Avg Processing TAT', value: '18 min', count: '-87% vs 145m manual', note: 'End-to-end intake to human sign-off turnaround' },
+  { num: '07', name: 'Policy Exception Rate', value: '18.2%', count: '182 / 1,000 apps', note: 'FOIR > 50%, tenure, age, or DPD rule breaches' },
+  { num: '08', name: 'Data Completeness', value: '88.0%', count: '880 / 1,000 apps', note: 'All mandatory KYC, income & bank docs verified' },
+  { num: '09', name: 'Fraud & Dedupe Flags', value: '3.6%', count: '36 / 1,000 apps', note: 'Duplicate PAN/mobile, tampering or bounce spikes' },
+  { num: '10', name: 'Human Governance', value: '100%', count: '1,000 / 1,000 apps', note: 'Mandatory human final approval & full audit trail' },
+];
+
 export const LandingPage: React.FC<LandingPageProps> = ({
   applications,
   analytics,
   publicSummary,
   authUser,
   onOpenAuth,
+  onGoogleAuth,
   onSignOut,
   onEnterWorkspace,
 }) => {
   const [revealedCount, setRevealedCount] = useState<number>(1);
   const [selectedIndex, setSelectedIndex] = useState<number>(0);
   const [mobileMenuOpen, setMobileMenuOpen] = useState<boolean>(false);
+  const [googleBusy, setGoogleBusy] = useState<'login' | 'signup' | null>(null);
+  const [authBannerError, setAuthBannerError] = useState<string | null>(null);
+  const [showcaseTab, setShowcaseTab] = useState<'cockpit' | 'metrics'>('cockpit');
+  const [cockpitSampleIdx, setCockpitSampleIdx] = useState<number>(0);
+  const [scaleApps, setScaleApps] = useState<number>(1000);
+
+  const handleLandingGoogle = async (intent: 'login' | 'signup') => {
+    setAuthBannerError(null);
+    setGoogleBusy(intent);
+    try {
+      await onGoogleAuth(intent);
+    } catch (err) {
+      setAuthBannerError(err instanceof Error ? err.message : 'Google sign-in failed.');
+    } finally {
+      setGoogleBusy(null);
+    }
+  };
 
   const handleWorkspaceNav = (target?: WorkspaceTarget, applicationId?: string) => {
     setMobileMenuOpen(false);
@@ -394,11 +507,11 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                 </button>
               </div>
             ) : (
-              <div className="hidden md:flex items-center gap-4">
+              <div className="hidden md:flex items-center gap-3">
                 <button
                   type="button"
-                  onClick={() => onOpenAuth('signup')}
-                  className="text-xs font-medium text-slate-600 hover:text-slate-900 hover:underline underline-offset-4 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                  onClick={() => onOpenAuth('signup', 'solutions')}
+                  className="rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-xs font-medium text-slate-800 hover:bg-slate-50 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
                 >
                   Sign Up
                 </button>
@@ -408,7 +521,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                   className="inline-flex items-center gap-1.5 rounded-lg bg-blue-600 px-4 py-2 text-xs font-medium text-white hover:bg-blue-700 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
                 >
                   <LogIn className="h-3.5 w-3.5" />
-                  Sign In
+                  Log In
                 </button>
               </div>
             )}
@@ -490,7 +603,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                     }}
                     className="w-full rounded-lg bg-blue-600 px-4 py-2.5 text-xs font-medium text-white hover:bg-blue-700 cursor-pointer"
                   >
-                    Sign In to Workspace
+                    Log In (Google / Email)
                   </button>
                   <button
                     type="button"
@@ -500,7 +613,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                     }}
                     className="w-full rounded-lg border border-slate-200 px-4 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50 cursor-pointer"
                   >
-                    Create Underwriter Account
+                    Sign Up (Google / Email)
                   </button>
                 </>
               )}
@@ -546,6 +659,44 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                   Configure Data Connectors
                 </button>
               </div>
+
+              {!authUser && (
+                <div className="mt-5 flex flex-col items-center gap-2.5">
+                  <div className="flex flex-wrap items-center justify-center gap-3">
+                    <button
+                      type="button"
+                      disabled={googleBusy !== null}
+                      onClick={() => handleLandingGoogle('signup')}
+                      className="inline-flex items-center gap-2 rounded-lg border border-slate-300 bg-white px-4 py-2 text-xs font-semibold text-slate-800 hover:bg-slate-50 hover:border-slate-400 disabled:opacity-60 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                    >
+                      <svg viewBox="0 0 24 24" className="h-4 w-4 shrink-0" aria-hidden="true">
+                        <path fill="#4285F4" d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17Z" />
+                        <path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.11-6.72-4.96H1.29v3.14C3.26 21.3 7.31 24 12 24Z" />
+                        <path fill="#FBBC05" d="M5.28 14.24c-.24-.72-.38-1.49-.38-2.24s.14-1.52.38-2.24V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.99-3.14Z" />
+                        <path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.99 3.14c.95-2.85 3.6-4.96 6.72-4.96Z" />
+                      </svg>
+                      {googleBusy === 'signup' ? 'Connecting Google...' : 'Sign Up with Google'}
+                    </button>
+                    <button
+                      type="button"
+                      disabled={googleBusy !== null}
+                      onClick={() => handleLandingGoogle('login')}
+                      className="inline-flex items-center gap-2 rounded-lg border border-slate-300 bg-white px-4 py-2 text-xs font-semibold text-slate-800 hover:bg-slate-50 hover:border-slate-400 disabled:opacity-60 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                    >
+                      <svg viewBox="0 0 24 24" className="h-4 w-4 shrink-0" aria-hidden="true">
+                        <path fill="#4285F4" d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17Z" />
+                        <path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.11-6.72-4.96H1.29v3.14C3.26 21.3 7.31 24 12 24Z" />
+                        <path fill="#FBBC05" d="M5.28 14.24c-.24-.72-.38-1.49-.38-2.24s.14-1.52.38-2.24V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.99-3.14Z" />
+                        <path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.99 3.14c.95-2.85 3.6-4.96 6.72-4.96Z" />
+                      </svg>
+                      {googleBusy === 'login' ? 'Signing In...' : 'Log In with Google'}
+                    </button>
+                  </div>
+                  {authBannerError && (
+                    <p className="text-xs font-medium text-red-600">{authBannerError}</p>
+                  )}
+                </div>
+              )}
 
               {/* Centered Grounded Metrics Strip */}
               <div className="mt-10 mx-auto max-w-2xl grid grid-cols-3 gap-6 border-t border-slate-200 pt-7">
@@ -781,6 +932,312 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                 </button>
               </div>
             </motion.div>
+          </div>
+        </section>
+
+        {/* Interactive Underwriting Cockpit & 10 AI Metrics Showcase */}
+        <section id="cockpit-metrics" className="border-t border-slate-200 bg-white">
+          <div className="mx-auto max-w-[1200px] px-6 py-16 lg:py-20">
+            <div className="mx-auto max-w-3xl text-center">
+              <p className="text-xs font-semibold text-blue-600">
+                Executive Underwriting Cockpit &amp; 10 Core AI Metrics
+              </p>
+              <h2 className="mt-2 font-display text-2xl sm:text-3xl font-semibold tracking-tight text-slate-900">
+                Inspect borrower risk &amp; 1,000-application portfolio metrics
+              </h2>
+              <p className="mt-2 text-sm text-slate-600">
+                Switch between the live Underwriting Cockpit (Document Processing, Financial Spreading, Credit Analysis, Policy Evaluation &amp; AI Insights) and the 10 AI Underwriting Metrics benchmarked at 1,000 loans/month.
+              </p>
+
+              <div className="mt-6 inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-slate-100 p-1">
+                <button
+                  type="button"
+                  onClick={() => setShowcaseTab('cockpit')}
+                  className={`rounded-md px-4 py-2 text-xs font-semibold transition-colors whitespace-nowrap cursor-pointer ${
+                    showcaseTab === 'cockpit'
+                      ? 'bg-white text-slate-900 shadow-xs'
+                      : 'text-slate-600 hover:text-slate-900'
+                  }`}
+                >
+                  Underwriting Cockpit Preview
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setShowcaseTab('metrics')}
+                  className={`rounded-md px-4 py-2 text-xs font-semibold transition-colors whitespace-nowrap cursor-pointer ${
+                    showcaseTab === 'metrics'
+                      ? 'bg-white text-slate-900 shadow-xs'
+                      : 'text-slate-600 hover:text-slate-900'
+                  }`}
+                >
+                  10 AI Underwriting Metrics (1,000 Apps/Mo)
+                </button>
+              </div>
+            </div>
+
+            {showcaseTab === 'cockpit' ? (
+              (() => {
+                const sample = COCKPIT_SAMPLES[cockpitSampleIdx];
+                return (
+                  <div className="mt-8 rounded-xl border border-slate-200 bg-slate-50/50 p-5 lg:p-6 space-y-5">
+                    <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 pb-4">
+                      <div>
+                        <p className="text-sm font-semibold text-slate-900">
+                          Commercial &amp; Retail Loan Underwriting · {sample.borrower}
+                        </p>
+                        <p className="text-xs text-slate-500 font-mono">
+                          {sample.id} · {sample.facility}
+                        </p>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        {COCKPIT_SAMPLES.map((s, idx) => (
+                          <button
+                            key={s.id}
+                            type="button"
+                            onClick={() => setCockpitSampleIdx(idx)}
+                            className={`rounded-md px-3 py-1.5 text-xs font-medium cursor-pointer transition-colors ${
+                              cockpitSampleIdx === idx
+                                ? 'bg-blue-600 text-white'
+                                : 'border border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
+                            }`}
+                          >
+                            {s.borrower}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+
+                    {/* Document Processing Progress */}
+                    <div className="rounded-xl border border-slate-200 bg-white p-4 space-y-3">
+                      <div className="flex items-center justify-between text-xs">
+                        <div>
+                          <span className="font-semibold text-slate-900">Document Processing</span>
+                          <span className="ml-2 text-slate-500 font-mono tabular-nums">
+                            {sample.docsAnalyzed} of {sample.docsTotal} documents analyzed
+                          </span>
+                        </div>
+                        <span className="font-mono font-semibold text-blue-700 tabular-nums">
+                          100% Complete
+                        </span>
+                      </div>
+                      <div className="h-2 w-full rounded-full bg-slate-100 overflow-hidden">
+                        <div className="h-full w-full rounded-full bg-blue-600" />
+                      </div>
+                      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 text-xs">
+                        {[
+                          { label: 'Bank Statements', count: sample.financialStatements },
+                          { label: 'Tax Returns / Form 16', count: sample.taxReturns },
+                          { label: 'PAN / Aadhaar KYC', count: sample.kycDocs },
+                          { label: 'Salary & Supporting', count: sample.supportingDocs },
+                        ].map((b) => (
+                          <div key={b.label} className="rounded-lg border border-slate-200 bg-slate-50/70 px-3 py-2">
+                            <p className="text-[11px] text-slate-500">{b.label}</p>
+                            <p className="mt-0.5 font-mono text-sm font-semibold text-slate-900 tabular-nums">
+                              {b.count}
+                            </p>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+
+                    {/* 3-Column Cockpit */}
+                    <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
+                      <div className="rounded-xl border border-slate-200 bg-white p-4 space-y-3">
+                        <p className="text-sm font-semibold text-slate-900 border-b border-slate-100 pb-2">
+                          Financial Spreading
+                        </p>
+                        <div className="space-y-2.5 text-xs">
+                          <div className="rounded-lg bg-slate-50 p-2.5">
+                            <p className="text-slate-500">Annualized Net Income</p>
+                            <p className="mt-0.5 font-mono text-base font-semibold text-slate-900 tabular-nums">
+                              {sample.annualIncome}
+                            </p>
+                          </div>
+                          <div className="rounded-lg bg-slate-50 p-2.5">
+                            <p className="text-slate-500">Cashflow Surplus Margin</p>
+                            <p className="mt-0.5 font-mono text-base font-semibold text-emerald-700 tabular-nums">
+                              {sample.marginPct} ({sample.monthlySurplus})
+                            </p>
+                          </div>
+                          <div className="rounded-lg bg-slate-50 p-2.5">
+                            <p className="text-slate-500">Debt Service Coverage &amp; FOIR</p>
+                            <p className="mt-0.5 font-mono text-base font-semibold text-slate-900 tabular-nums">
+                              {sample.dscr} · FOIR {sample.foir}
+                            </p>
+                          </div>
+                        </div>
+                      </div>
+
+                      <div className="rounded-xl border border-slate-200 bg-white p-4 space-y-3">
+                        <p className="text-sm font-semibold text-slate-900 border-b border-slate-100 pb-2">
+                          Credit Analysis
+                        </p>
+                        <div className="rounded-lg border border-blue-200 bg-blue-50/70 p-3">
+                          <p className="text-[11px] text-slate-600">Risk Rating</p>
+                          <p className="mt-0.5 font-display text-xl font-bold text-blue-700">
+                            {sample.riskRating}
+                          </p>
+                          <p className="text-[11px] text-slate-600">{sample.riskSub}</p>
+                        </div>
+                        <div className="space-y-2 text-xs">
+                          <div className="flex justify-between">
+                            <span className="text-slate-600">India Credit Score</span>
+                            <span className="font-mono font-semibold text-slate-900 tabular-nums">
+                              {sample.creditScore} / 900
+                            </span>
+                          </div>
+                          <div className="flex justify-between">
+                            <span className="text-slate-600">Payment History</span>
+                            <span className="font-semibold text-slate-900">{sample.paymentHistory}</span>
+                          </div>
+                          <div className="flex justify-between">
+                            <span className="text-slate-600">Leverage Ratio</span>
+                            <span className="font-mono font-semibold text-slate-900 tabular-nums">
+                              {sample.leverage}
+                            </span>
+                          </div>
+                        </div>
+                      </div>
+
+                      <div className="rounded-xl border border-slate-200 bg-white p-4 space-y-3">
+                        <p className="text-sm font-semibold text-slate-900 border-b border-slate-100 pb-2">
+                          Policy Evaluation
+                        </p>
+                        <div className="rounded-lg border border-emerald-200 bg-emerald-50/70 p-3">
+                          <p className="text-[11px] text-slate-600">Compliance Status</p>
+                          <p className="mt-0.5 text-lg font-bold text-emerald-700">
+                            {sample.complianceStatus}
+                          </p>
+                          <p className="text-[11px] text-slate-600 font-mono tabular-nums">
+                            {sample.checksPassed}
+                          </p>
+                        </div>
+                        <div className="space-y-2 text-xs">
+                          <div className="flex justify-between">
+                            <span className="text-slate-600">Fraud &amp; Dedupe Screen</span>
+                            <span className="font-semibold text-slate-900">{sample.fraudStatus}</span>
+                          </div>
+                          <div className="flex justify-between">
+                            <span className="text-slate-600">Collateral / LTV</span>
+                            <span className="font-semibold text-slate-900">{sample.ltvStatus}</span>
+                          </div>
+                          <div className="flex justify-between">
+                            <span className="text-slate-600">Final Sign-Off</span>
+                            <span className="font-semibold text-slate-900">Human Underwriter</span>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Bottom AI-Generated Insights */}
+                    <div className="grid grid-cols-1 gap-3 md:grid-cols-3 text-xs">
+                      <div className="rounded-lg border border-emerald-200 bg-emerald-50/70 p-3.5">
+                        <p className="font-semibold text-emerald-900">Financial Position</p>
+                        <p className="mt-1 leading-relaxed text-emerald-900/90">{sample.insightPosition}</p>
+                      </div>
+                      <div className="rounded-lg border border-blue-200 bg-blue-50/70 p-3.5">
+                        <p className="font-semibold text-blue-900">Recommended Structure</p>
+                        <p className="mt-1 leading-relaxed text-blue-900/90">{sample.insightStructure}</p>
+                      </div>
+                      <div className="rounded-lg border border-amber-200 bg-amber-50/70 p-3.5">
+                        <p className="font-semibold text-amber-900">Monitoring &amp; Covenants</p>
+                        <p className="mt-1 leading-relaxed text-amber-900/90">{sample.insightMonitoring}</p>
+                      </div>
+                    </div>
+
+                    <div className="flex justify-end">
+                      <button
+                        type="button"
+                        onClick={() => handleWorkspaceNav('applications', sample.id)}
+                        className="inline-flex items-center gap-1.5 rounded-lg bg-blue-600 px-4 py-2 text-xs font-medium text-white hover:bg-blue-700 cursor-pointer"
+                      >
+                        Inspect Live Case ({sample.id})
+                        <ArrowRight className="h-3.5 w-3.5" />
+                      </button>
+                    </div>
+                  </div>
+                );
+              })()
+            ) : (
+              <div className="mt-8 rounded-xl border border-slate-200 bg-slate-50/50 p-5 lg:p-6 space-y-5">
+                <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 pb-4">
+                  <div>
+                    <p className="text-sm font-semibold text-slate-900">
+                      Practical Benchmark: {scaleApps.toLocaleString('en-IN')} Loan Applications / Month
+                    </p>
+                    <p className="text-xs text-slate-500">
+                      PAN · Aadhaar · Bank Statement · Salary Slip &rarr; AI Extraction &amp; Risk Score &rarr; Recommendation &rarr; Human Underwriter Final Decision
+                    </p>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    {[1000, 2500, 5000].map((v) => (
+                      <button
+                        key={v}
+                        type="button"
+                        onClick={() => setScaleApps(v)}
+                        className={`rounded-md px-3 py-1.5 font-mono text-xs font-medium cursor-pointer ${
+                          scaleApps === v
+                            ? 'bg-blue-600 text-white'
+                            : 'border border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
+                        }`}
+                      >
+                        {v.toLocaleString('en-IN')}/mo
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-5">
+                  {TEN_METRICS_BENCHMARK.map((item) => {
+                    const scaledCount =
+                      scaleApps === 1000
+                        ? item.count
+                        : item.num === '01'
+                          ? `${Math.round(0.964 * scaleApps * 4).toLocaleString('en-IN')} / ${(scaleApps * 4).toLocaleString('en-IN')} docs`
+                          : item.num === '06'
+                            ? item.count
+                            : item.num === '10'
+                              ? `${scaleApps.toLocaleString('en-IN')} / ${scaleApps.toLocaleString('en-IN')} apps`
+                              : `${Math.round((parseFloat(item.value) / 100) * scaleApps).toLocaleString('en-IN')} / ${scaleApps.toLocaleString('en-IN')} apps`;
+                    return (
+                      <div
+                        key={item.num}
+                        className="rounded-xl border border-slate-200 bg-white p-4 flex flex-col justify-between"
+                      >
+                        <div>
+                          <p className="font-mono text-[11px] font-semibold text-blue-600 tabular-nums">
+                            Metric {item.num}
+                          </p>
+                          <p className="mt-1 text-xs font-semibold text-slate-900">
+                            {item.name}
+                          </p>
+                          <p className="mt-2 font-mono text-xl font-semibold text-slate-900 tabular-nums">
+                            {item.value}
+                          </p>
+                          <p className="mt-0.5 font-mono text-[11px] text-blue-700 tabular-nums">
+                            {scaledCount}
+                          </p>
+                        </div>
+                        <p className="mt-2.5 border-t border-slate-100 pt-2 text-[11px] leading-relaxed text-slate-500">
+                          {item.note}
+                        </p>
+                      </div>
+                    );
+                  })}
+                </div>
+
+                <div className="flex justify-end">
+                  <button
+                    type="button"
+                    onClick={() => handleWorkspaceNav('analytics')}
+                    className="inline-flex items-center gap-1.5 rounded-lg bg-blue-600 px-4 py-2 text-xs font-medium text-white hover:bg-blue-700 cursor-pointer"
+                  >
+                    Open Live 10-Metric Analytics
+                    <ArrowRight className="h-3.5 w-3.5" />
+                  </button>
+                </div>
+              </div>
+            )}
           </div>
         </section>
 

@@ -8,9 +8,11 @@ import { createServer as createViteServer } from 'vite';
 import { storage } from './server/storage.ts';
 import { ensureSeedData } from './server/seed.ts';
 import {
+  authenticateOrRegisterGoogleUser,
   authenticateUser,
   findUserById,
   registerUser,
+  verifyFirebaseGoogleIdToken,
   verifySessionToken,
   type AuthUser,
 } from './server/authService.ts';
@@ -204,6 +206,26 @@ app.post('/api/auth/login', (req, res) => {
     return res.status(401).json({ error: 'Invalid email or password.' });
   }
   res.json(result);
+});
+
+app.post('/api/auth/google', async (req, res) => {
+  const { idToken, role } = req.body || {};
+  if (typeof idToken !== 'string' || !idToken.trim()) {
+    return res.status(400).json({ error: 'Google ID token is required.' });
+  }
+  try {
+    const profile = await verifyFirebaseGoogleIdToken(idToken.trim());
+    const result = authenticateOrRegisterGoogleUser({
+      uid: profile.uid,
+      email: profile.email,
+      name: profile.displayName,
+      role: role === 'Underwriting Manager' ? 'Underwriting Manager' : 'Underwriter',
+    });
+    res.status(result.isNewUser ? 201 : 200).json(result);
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : 'Google authentication failed.';
+    res.status(401).json({ error: msg });
+  }
 });
 
 app.get('/api/auth/me', requireAuth, (req: AuthedRequest, res) => {

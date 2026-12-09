@@ -27,6 +27,7 @@ import { CreditBureauTab } from './case/CreditBureauTab';
 import { AIReportTab, PolicyChecksTab } from './case/PolicyAndReportTab';
 import { HumanReviewTab } from './case/HumanReviewTab';
 import { FraudAndStructuringTab } from './case/FraudAndStructuringTab';
+import { UnderwritingCockpitCard } from './case/UnderwritingCockpitCard';
 
 type TabKey =
   | 'overview'
@@ -296,7 +297,12 @@ export const ApplicationDetail: React.FC<ApplicationDetailProps> = ({
 
       {/* Tab Content */}
       {activeTab === 'overview' && (
-        <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
+        <div className="space-y-6">
+          <UnderwritingCockpitCard
+            application={application}
+            onSelectTab={(tab) => setActiveTab(tab)}
+          />
+          <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
           <div className="rounded-xl border border-slate-200 bg-white p-5 lg:col-span-2 space-y-5">
             <div>
               <h2 className="text-base font-semibold text-slate-900">
@@ -461,6 +467,7 @@ export const ApplicationDetail: React.FC<ApplicationDetailProps> = ({
               </button>
             </div>
           </div>
+        </div>
         </div>
       )}
 
